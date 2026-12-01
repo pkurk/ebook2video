@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+tools/ffmpeg_safe/*.exe
+ebook/*.pdf
+projects/**/source/pages/
+projects/**/source/ocr/
+projects/**/source/toc/
+projects/**/assets/audio/
+projects/**/assets/scenes/
+projects/**/output/*.mp4
+projects/**/output/*.jpg
+test_edge.mp3
+_ff_test.mp4

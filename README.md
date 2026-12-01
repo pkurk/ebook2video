@@ -1,0 +1,147 @@
+# ebook2video
+
+把电子书 / 科技文章做成**有人声讲解、有图解释**的视频。
+
+当前仓库是第一个可跑通的 MVP：以《古今数学思想 第一册》第 1 章为样本，完成
+**PDF → OCR → 大纲 → 讲解脚本 → 分镜 → 视觉图 → 配音 → 逐场视频 → 成片** 的全流程，
+所有中间结果都保留，便于逐步分析和替换。
+
+## 样本结果
+
+| 项 | 结果 |
+| --- | --- |
+| 输入 | `ebook/古今数学思想  （第一册）.pdf`（357 页，扫描版） |
+| 试点 | 第 1 章 美索不达米亚的数学（印刷页 1–15） |
+| 分镜 | 8 场：标题 / 时间线 / 六十进制 / 算术 / 代数 / 几何 / 书页 / 总结 |
+| 旁白 | 1401 字，edge-tts 中文男声 |
+| 成片 | 约 4.5 分钟，1920×1080，软字幕 |
+| 输出 | `projects/古今数学思想_第一册/output/EP01_美索不达米亚的数学.mp4` |
+
+示例画面：
+
+![标题页](docs/sample_title.png)
+
+![六十进制](docs/sample_number.png)
+
+## 流程
+
+```text
+PDF
+ │ 01b_ingest_toc.py     目录页 OCR（校正小节标题）
+ │ 01_ingest_pdf.py      页图 + 正文 OCR
+ ▼
+source/pages/*.png, source/ocr/*.txt, source/toc/*
+ │ 02_outline.py         章节小节 → outline.json
+ │ 03_script.py          逐节抽取旁白 → script.json / script.md
+ │ 04_storyboard.py      视觉类型 + 时长 → storyboard.json
+ │ 05_visuals.py         1920×1080 视觉图 → assets/visuals/*.png
+ │ 06_tts.py             逐场配音 → assets/audio/*.wav + timing.json
+ │ 07_render_scenes.py   图 + 音 → assets/scenes/*.mp4
+ │ 08_assemble.py        拼接 + SRT → output/EP01_*.mp4
+ ▼
+成片
+```
+
+## 快速开始
+
+安装依赖：
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+ffmpeg：默认优先用 `tools/ffmpeg_safe/ffmpeg.exe`，也可以设置 `FFMPEG_BIN`。
+
+只跑第 1 章（已 OCR 过会跳过）：
+
+```powershell
+python run_pipeline.py `
+  --pdf "ebook\古今数学思想  （第一册）.pdf" `
+  --project "projects\古今数学思想_第一册" `
+  --start-page 6 --end-page 20 --printed-start 1 `
+  --toc-pages 1-4 `
+  --chapter "第一章 美索不达米亚的数学" `
+  --voice zh-CN-YunxiNeural
+```
+
+也可以逐步跑：
+
+```powershell
+python 01b_ingest_toc.py "ebook\...pdf" --project "projects\..." --pages 1-4
+python 01_ingest_pdf.py "ebook\...pdf" --project "projects\..." --start-page 6 --end-page 20 --printed-start 1
+python 02_outline.py "projects\..." --chapter "第一章 美索不达米亚的数学"
+python 03_script.py "projects\..."
+python 04_storyboard.py "projects\..."
+python 05_visuals.py "projects\..."
+python 06_tts.py "projects\..." --voice zh-CN-YunxiNeural
+python 07_render_scenes.py "projects\..."
+python 08_assemble.py "projects\..."
+```
+
+## 中间结果
+
+```text
+projects/古今数学思想_第一册/
+├─ source/
+│  ├─ pages/page_0006.png ...      页图
+│  ├─ ocr/page_0006.txt ...        逐页 OCR
+│  ├─ toc/page_0001.txt ...        目录 OCR
+│  ├─ pages.json
+│  └─ toc_pages.json
+├─ work/
+│  ├─ outline.json                 章节小节
+│  ├─ script.json / script.md      讲解脚本
+│  ├─ storyboard.json              分镜（视觉类型/时长/页码）
+│  ├─ timing.json                  每场配音时长
+│  └─ EP01.srt                     字幕
+├─ assets/
+│  ├─ visuals/S01.png ...          每场视觉图
+│  ├─ audio/S01.wav ...            每场配音
+│  └─ scenes/S01.mp4 ...           每场视频
+└─ output/
+   └─ EP01_美索不达米亚的数学.mp4
+```
+
+## 脚本说明
+
+| 脚本 | 作用 |
+| --- | --- |
+| `01b_ingest_toc.py` | OCR 目录页，供标题校正 |
+| `01_ingest_pdf.py` | 渲染页图 + OCR，写 `pages.json` |
+| `02_outline.py` | 解析小节标题，生成 `outline.json` |
+| `03_script.py` | 从正文抽取/组织逐节旁白，保留页码 |
+| `04_storyboard.py` | 每节分配视觉类型、时长、画面参数 |
+| `05_visuals.py` | 生成标题/时间线/六十进制/算术/代数/几何/书页/总结图 |
+| `06_tts.py` | edge-tts 逐场配音 + `timing.json` |
+| `07_render_scenes.py` | 视觉图 + 配音 → 场景 mp4 |
+| `08_assemble.py` | 拼接、字幕、输出成片 |
+| `run_pipeline.py` | 全流程串联 |
+
+## 当前 MVP 的边界
+
+- **旁白是"忠实抽取"**：直接从 OCR 正文摘句，保证可回溯，但语言不够口语化；
+- **OCR 噪声**：扫描版公式、页眉、页码会混入文本，需要后续 LLM 清洗；
+- **视觉是模板级**：标题/时间线/进制/代数/几何/书页/总结，尚未接入 Manim 动画；
+- **字幕是软字幕**：播放器需支持字幕轨；
+- **无 BGM/转场**：后续再加；
+- 仅验证了第 1 章，未做全书批量和版权处理。
+
+## 下一步
+
+1. 接入 LLM（本地 Ollama / DeepSeek API）做 OCR 清洗、口语化讲解、分镜规划；
+2. 接入 Manim：位值动画、Euclid 证明、面积/体积推导；
+3. 视觉类型扩展到图表、地图、人物画像（Rexwit 生图，禁止图中文字）；
+4. 加 BGM、转场、片头/片尾；
+5. 批量跑第 1 章 2–3 集，再扩到全书。
+
+## 依赖
+
+```text
+pymupdf
+rapidocr_onnxruntime
+pillow
+edge-tts
+numpy
+```
+
+ffmpeg 需单独安装或放到 `tools/ffmpeg_safe/ffmpeg.exe`。

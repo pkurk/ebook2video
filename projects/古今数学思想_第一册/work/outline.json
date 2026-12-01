@@ -1,0 +1,68 @@
+{
+  "book": "古今数学思想 第一册",
+  "chapter": "第一章 美索不达米亚的数学",
+  "pdf_start_page": 6,
+  "pdf_end_page": 20,
+  "printed_range": [
+    1,
+    15
+  ],
+  "sections": [
+    {
+      "number": 1,
+      "title": "数学是在哪里开始出现的？",
+      "start_page": 1,
+      "pdf_start_page": 6,
+      "end_page": 1
+    },
+    {
+      "number": 2,
+      "title": "美索波达米亚的政治史",
+      "start_page": 2,
+      "pdf_start_page": 7,
+      "end_page": 2
+    },
+    {
+      "number": 3,
+      "title": "数的记号",
+      "start_page": 3,
+      "pdf_start_page": 8,
+      "end_page": 5
+    },
+    {
+      "number": 4,
+      "title": "算术运算",
+      "start_page": 6,
+      "pdf_start_page": 11,
+      "end_page": 7
+    },
+    {
+      "number": 5,
+      "title": "巴比伦的代数",
+      "start_page": 8,
+      "pdf_start_page": 13,
+      "end_page": 9
+    },
+    {
+      "number": 6,
+      "title": "巴比伦的几何",
+      "start_page": 10,
+      "pdf_start_page": 15,
+      "end_page": 10
+    },
+    {
+      "number": 7,
+      "title": "巴比伦人对于数学的使用",
+      "start_page": 11,
+      "pdf_start_page": 16,
+      "end_page": 13
+    },
+    {
+      "number": 8,
+      "title": "对巴比伦数学的评价",
+      "start_page": 14,
+      "pdf_start_page": 19,
+      "end_page": 15
+    }
+  ]
+}

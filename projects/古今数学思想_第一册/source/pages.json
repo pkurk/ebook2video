@@ -1,0 +1,114 @@
+{
+  "pdf": "D:\\DeepSeek_work\\ebook2video\\ebook\\古今数学思想  （第一册）.pdf",
+  "total_pages": 357,
+  "start_page": 6,
+  "end_page": 20,
+  "dpi": 150,
+  "pages": [
+    {
+      "pdf_page": 6,
+      "printed_page": 1,
+      "image": "source\\pages\\page_0006.png",
+      "text": "source\\ocr\\page_0006.txt",
+      "chars": 550
+    },
+    {
+      "pdf_page": 7,
+      "printed_page": 2,
+      "image": "source\\pages\\page_0007.png",
+      "text": "source\\ocr\\page_0007.txt",
+      "chars": 788
+    },
+    {
+      "pdf_page": 8,
+      "printed_page": 3,
+      "image": "source\\pages\\page_0008.png",
+      "text": "source\\ocr\\page_0008.txt",
+      "chars": 724
+    },
+    {
+      "pdf_page": 9,
+      "printed_page": 4,
+      "image": "source\\pages\\page_0009.png",
+      "text": "source\\ocr\\page_0009.txt",
+      "chars": 573
+    },
+    {
+      "pdf_page": 10,
+      "printed_page": 5,
+      "image": "source\\pages\\page_0010.png",
+      "text": "source\\ocr\\page_0010.txt",
+      "chars": 649
+    },
+    {
+      "pdf_page": 11,
+      "printed_page": 6,
+      "image": "source\\pages\\page_0011.png",
+      "text": "source\\ocr\\page_0011.txt",
+      "chars": 650
+    },
+    {
+      "pdf_page": 12,
+      "printed_page": 7,
+      "image": "source\\pages\\page_0012.png",
+      "text": "source\\ocr\\page_0012.txt",
+      "chars": 748
+    },
+    {
+      "pdf_page": 13,
+      "printed_page": 8,
+      "image": "source\\pages\\page_0013.png",
+      "text": "source\\ocr\\page_0013.txt",
+      "chars": 655
+    },
+    {
+      "pdf_page": 14,
+      "printed_page": 9,
+      "image": "source\\pages\\page_0014.png",
+      "text": "source\\ocr\\page_0014.txt",
+      "chars": 655
+    },
+    {
+      "pdf_page": 15,
+      "printed_page": 10,
+      "image": "source\\pages\\page_0015.png",
+      "text": "source\\ocr\\page_0015.txt",
+      "chars": 638
+    },
+    {
+      "pdf_page": 16,
+      "printed_page": 11,
+      "image": "source\\pages\\page_0016.png",
+      "text": "source\\ocr\\page_0016.txt",
+      "chars": 699
+    },
+    {
+      "pdf_page": 17,
+      "printed_page": 12,
+      "image": "source\\pages\\page_0017.png",
+      "text": "source\\ocr\\page_0017.txt",
+      "chars": 723
+    },
+    {
+      "pdf_page": 18,
+      "printed_page": 13,
+      "image": "source\\pages\\page_0018.png",
+      "text": "source\\ocr\\page_0018.txt",
+      "chars": 777
+    },
+    {
+      "pdf_page": 19,
+      "printed_page": 14,
+      "image": "source\\pages\\page_0019.png",
+      "text": "source\\ocr\\page_0019.txt",
+      "chars": 706
+    },
+    {
+      "pdf_page": 20,
+      "printed_page": 15,
+      "image": "source\\pages\\page_0020.png",
+      "text": "source\\ocr\\page_0020.txt",
+      "chars": 1333
+    }
+  ]
+}

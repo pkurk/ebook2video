@@ -1,0 +1,8 @@
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S01.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S02.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S03.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S04.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S05.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S06.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S07.mp4'
+file 'D:/DeepSeek_work/ebook2video/projects/古今数学思想_第一册/assets/scenes/S08.mp4'
