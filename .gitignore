@@ -19,3 +19,7 @@ books/*.azw3
 books/*.mobi
 books/**/toc_cache/
 books/**/converted.epub
+projects/**/work/*.mp4
+books/**/*.epub
+books/**/*.azw3
+books/**/*.mobi
