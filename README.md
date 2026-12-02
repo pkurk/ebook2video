@@ -9,6 +9,7 @@
 ## 示例视频
 
 - 电子书讲解示例：[Bilibili BV1hg1kziE8o](https://www.bilibili.com/video/BV1hg1kziE8o/)
+- 电子书转视频示例：[Bilibili BV1NN1CzZEPZ](https://www.bilibili.com/video/BV1NN1CzZEPZ/)
 - 论文讲解示例：[Bilibili BV1111CzhEPd](https://www.bilibili.com/video/BV1111CzhEPd/)
 
 ## 技术文档
