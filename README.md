@@ -246,6 +246,26 @@ python paper2video.py `
 | 参数 | 环境变量 | 说明 |
 | --- | --- | --- |
 | `--llm-provider` | — | `auto`（默认）：传了 `--api-key`/`--api-model` 自动用火山；否则本地 Ollama |
+| `--api-mode` | — | `auto`（默认）：先试 `chat/completions`，失败再试 `responses`；也可强制 `chat` 或 `responses` |
+
+例如控制台「快捷 API 接入」里选择 **DeepSeek-V4-Flash 正式版 260731**，示例中的模型 ID 是：
+
+```text
+deepseek-v4-flash-ga-260731
+```
+
+命令：
+
+```powershell
+python paper2video.py `
+  --pdf "paper\2606.19348v1.pdf" `
+  --project "projects\deepseekv4" `
+  --api-key "ark-xxxxxxxx" `
+  --api-model "deepseek-v4-flash-ga-260731" `
+  --api-mode responses
+```
+
+控制台示例用的是 `/api/v3/responses`，所以这里可以显式 `--api-mode responses`；不写时脚本会先试 chat，再自动回退到 responses。
 | `--llm-api-key` / `--api-key` | `ARK_API_KEY` 或 `VOLC_ARK_API_KEY` | 方舟 API Key |
 | `--llm-model` / `--api-model` | `ARK_MODEL` 或 `VOLC_ARK_MODEL` | 模型 ID 或推理接入点 `ep-...` |
 | `--llm-base` / `--api-base` | `ARK_BASE_URL` | 默认 `https://ark.cn-beijing.volces.com/api/v3` |

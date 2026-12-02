@@ -434,7 +434,7 @@ DRAWERS = {
 
 
 def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
-         timeout: int = 600, retries: int = 2) -> str:
+         timeout: int = 600, retries: int = 2, mode: str = "auto") -> str:
     import json as _json
     import time
     import urllib.error
@@ -442,49 +442,72 @@ def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
 
     provider = provider.lower()
     if provider == "volcano":
-        url = base.rstrip("/") + "/chat/completions"
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.3,
-            "max_tokens": 900,
-        }
-        headers = {"Content-Type": "application/json",
-                   "Authorization": f"Bearer {api_key}"}
+        modes = ["chat", "responses"] if mode == "auto" else [mode]
     else:
-        url = base.rstrip("/") + "/api/chat"
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            "options": {"temperature": 0.3, "num_predict": 500},
-        }
-        headers = {"Content-Type": "application/json"}
+        modes = ["chat"]
+    headers = {"Content-Type": "application/json"}
+    if provider == "volcano":
+        headers["Authorization"] = f"Bearer {api_key}"
 
     last_error = ""
     for attempt in range(1, retries + 2):
-        try:
-            request = urllib.request.Request(
-                url, data=_json.dumps(payload).encode("utf-8"), headers=headers,
-            )
-            data = _json.loads(urllib.request.urlopen(request, timeout=timeout).read().decode("utf-8"))
-            if provider == "volcano":
-                text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "")
-            else:
-                text = (data.get("message") or {}).get("content", "")
-            text = str(text).strip().replace("\r", " ").replace("\n", " ")
-            text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
-            text = re.sub(r"章节主题[是：:][^。！？]{0,50}[。！？]\s*", "", text)
-            if len(text) > 260:
-                cut = text[:260]
-                pos = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
-                text = cut[:pos + 1] if pos > 120 else cut.rstrip("，,；;") + "。"
-            return text
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")[:500]
-            last_error = f"HTTP {exc.code}: {body}"
-        except Exception as exc:
-            last_error = str(exc)
+        for current in modes:
+            try:
+                if provider == "volcano" and current == "responses":
+                    url = base.rstrip("/") + "/responses"
+                    payload = {
+                        "model": model,
+                        "input": [{"role": "user", "content": [
+                            {"type": "input_text", "text": prompt}]}],
+                        "max_output_tokens": 900,
+                    }
+                elif provider == "volcano":
+                    url = base.rstrip("/") + "/chat/completions"
+                    payload = {
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.3,
+                        "max_tokens": 900,
+                    }
+                else:
+                    url = base.rstrip("/") + "/api/chat"
+                    payload = {
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "stream": False,
+                        "options": {"temperature": 0.3, "num_predict": 500},
+                    }
+                request = urllib.request.Request(
+                    url, data=_json.dumps(payload).encode("utf-8"), headers=headers,
+                )
+                data = _json.loads(urllib.request.urlopen(request, timeout=timeout).read().decode("utf-8"))
+                if provider != "volcano":
+                    text = (data.get("message") or {}).get("content", "")
+                elif current == "responses":
+                    text = data.get("output_text") or ""
+                    if not text:
+                        parts = []
+                        for item in data.get("output") or []:
+                            for part in item.get("content") or []:
+                                if isinstance(part, dict) and part.get("text"):
+                                    parts.append(str(part["text"]))
+                        text = " ".join(parts)
+                else:
+                    text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+                text = str(text).strip().replace("\r", " ").replace("\n", " ")
+                text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
+                text = re.sub(r"章节主题[是：:][^。！？]{0,50}[。！？]\s*", "", text)
+                if len(text) > 260:
+                    cut = text[:260]
+                    pos = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
+                    text = cut[:pos + 1] if pos > 120 else cut.rstrip("，,；;") + "。"
+                if text:
+                    return text
+            except urllib.error.HTTPError as exc:
+                body = exc.read().decode("utf-8", errors="replace")[:500]
+                last_error = f"HTTP {exc.code}: {body}"
+            except Exception as exc:
+                last_error = str(exc)
         if attempt <= retries:
             time.sleep(2 * attempt)
     raise RuntimeError(f"LLM 调用失败：{last_error}")
@@ -530,7 +553,8 @@ def _bullets(text: str, fallback: str) -> list[str]:
     return out
 
 
-def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: str) -> dict:
+def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: str,
+                      mode: str = "auto") -> dict:
     title, abstract, full = _paper_text(pdf)
     if not abstract:
         abstract = _slice(full, title, 2500)
@@ -545,7 +569,7 @@ def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: 
     intro = _llm(
         "你是严谨的中文论文讲解作者。根据以下标题和摘要，写一段 150 字左右的开场白，"
         "讲清论文做了什么、为什么重要，不要编造数字，只输出正文。\n\n标题：" + title + "\n摘要：" + abstract,
-        provider, base, model, api_key,
+        provider, base, model, api_key, mode=mode,
     ) or title
     scenes.append({
         "id": "S01", "type": "title", "title": title,
@@ -559,7 +583,7 @@ def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: 
             "你是严谨的中文论文讲解作者。根据以下论文片段，写一段 180-220 字的中文讲解旁白。"
             "要求：只基于原文，保留关键数字和术语，不编造；口语化；只输出正文。\n\n"
             f"章节主题：{heading}\n论文片段：{chunk[:2600]}",
-            provider, base, model, api_key,
+            provider, base, model, api_key, mode=mode,
         )
         if len(text) < 20:
             continue
@@ -579,7 +603,7 @@ def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: 
 
 
 def load_profile(pdf: Path, provider: str = "ollama", base: str = "", model: str = "",
-                 api_key: str = "", use_llm: bool = True) -> dict:
+                 api_key: str = "", use_llm: bool = True, mode: str = "auto") -> dict:
     profile = ec.ROOT / "papers" / pdf.stem / "profile.json"
     if profile.exists():
         data = ec.load_json(profile)
@@ -605,7 +629,7 @@ def load_profile(pdf: Path, provider: str = "ollama", base: str = "", model: str
                 "output_name": "Attention_Is_All_You_Need_中文精读", "scenes": SCENES}
     if use_llm and base and model and (provider != "volcano" or api_key):
         ec.log(f"[论文] 未找到 profile，使用 {provider} 自动生成讲解结构…")
-        profile = _generate_profile(pdf, provider, base, model, api_key)
+        profile = _generate_profile(pdf, provider, base, model, api_key, mode)
         out = ec.ROOT / "papers" / pdf.stem / "profile.json"
         ec.save_json(out, profile)
         ec.log(f"[论文] 已生成：{out}")
@@ -634,6 +658,8 @@ def main(argv=None):
                         help="模型 ID 或方舟推理接入点 ep-...")
     parser.add_argument("--llm-api-key", "--api-key", dest="llm_api_key", default="",
                         help="方舟 API Key；也可用环境变量 ARK_API_KEY")
+    parser.add_argument("--api-mode", choices=["auto", "chat", "responses"], default="auto",
+                        help="火山接口模式：auto 先试 chat/completions，再试 responses")
     parser.add_argument("--no-llm", action="store_true")
     args = parser.parse_args(argv)
 
@@ -669,7 +695,8 @@ def main(argv=None):
         llm_base = args.llm_base or "http://127.0.0.1:11434"
         llm_model = args.llm_model or "qwen2.5-3b-local:latest"
         llm_key = ""
-    profile = load_profile(pdf, provider, llm_base, llm_model, llm_key, not args.no_llm)
+    profile = load_profile(pdf, provider, llm_base, llm_model, llm_key,
+                           not args.no_llm, args.api_mode)
     if not profile:
         ec.eprint(f"[错误] 没有找到这篇论文的讲解 profile：{pdf.stem}")
         if args.no_llm:
