@@ -9,10 +9,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import re
 from pathlib import Path
 
 import ebook_common as ec
+import llm_client
 
 
 def clean_text(text: str) -> str:
@@ -69,10 +72,57 @@ def pick_sentences(paragraphs: list[str], limit: int = 260) -> str:
     return "".join(selected)
 
 
+def rewrite_llm(book: str, chapter: str, section: dict, body: str,
+                index: int, total: int, provider: str, base: str, model: str,
+                api_key: str, mode: str, thinking: str, timeout: int, retries: int) -> dict:
+    prompt = f"""你是中文知识类视频的口播作者。请根据下面原书内容，改写成一段适合视频讲解的中文口播。
+
+要求：
+1. 只能使用原文中出现的事实、数字、人名、结论，不得补充原文没有的信息；
+2. 不要编造公式、实验、年代；
+3. 语言口语化、自然，像老师在镜头前讲解；
+4. 数字、年份、算式必须原样保留，不要自行计算、改写或“修正”；原文没有的数字不要出现；
+5. 180-240 个汉字，不要标题、不要 Markdown；
+6. 如果这是本章第一节，可以用一句话点出书名和章节；否则直接讲内容；
+7. 同时给出 2-4 条分条要点，每条不超过 34 字。
+
+只输出严格 JSON：
+{{"narration": "...", "bullets": ["...", "..."]}}
+
+书名：{book}
+章节：{chapter}
+小节：{section['title']}
+原书页：{section['start_page']}-{section['end_page']}
+是否本章第一节：{"是" if index == 0 else "否"}
+是否本章最后一节：{"是" if index == total - 1 else "否"}
+
+原文：
+{body[:2200]}
+"""
+    raw = llm_client.chat(prompt, provider, base, model, api_key,
+                          mode=mode, thinking=thinking, timeout=timeout, retries=retries)
+    text = raw.strip()
+    match = re.search(r"\{.*\}", text, re.S)
+    if match:
+        try:
+            data = json.loads(match.group(0))
+            narration = str(data.get("narration") or "").strip()
+            bullets = [str(b).strip() for b in (data.get("bullets") or []) if str(b).strip()]
+            if narration:
+                return {"narration": narration, "bullets": bullets[:4]}
+        except json.JSONDecodeError:
+            pass
+    # 模型没按 JSON 输出时，把正文当旁白，要点从旁白里拆
+    narration = re.sub(r"^(好的|当然|以下是)[^。！？]{0,30}[：:]\s*", "", text).strip()
+    sentences = [s for s in re.split(r"(?<=[。！？])", narration) if len(s) > 8]
+    return {"narration": narration, "bullets": [s[:34] for s in sentences[:3]]}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="生成讲解脚本")
     parser.add_argument("project")
     parser.add_argument("--limit-chars", type=int, default=240, help="单场旁白上限字数")
+    llm_client.add_arguments(parser, rewrite=True)
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
@@ -82,6 +132,11 @@ def main(argv: list[str] | None = None) -> int:
     pages = pages_data["pages"]
     by_printed = {page["printed_page"]: page for page in pages}
     skip_titles = {section["title"] for section in outline["sections"]}
+    provider, llm_base, llm_model, llm_key = llm_client.resolve(args)
+    cache_path = dirs["work"] / "script_llm.json"
+    cache = ec.load_json(cache_path).get("items", {}) if cache_path.exists() else {}
+    if args.rewrite_llm:
+        ec.log(f"[LLM] 改写口播：{provider}｜{llm_model}")
 
     scenes = []
     for index, section in enumerate(outline["sections"]):
@@ -110,11 +165,42 @@ def main(argv: list[str] | None = None) -> int:
             narration = body
         narration = re.sub(r"\s+", "", narration)
         narration = narration.replace("？。", "？").replace("。。", "。").replace("，。", "。")
+        bullets = []
+        source = "extractive"
+        if args.rewrite_llm:
+            key = hashlib.sha1((body + section["title"] + str(index)).encode("utf-8")).hexdigest()
+            cached = cache.get(key)
+            if cached and not args.force_llm:
+                narration = cached["narration"]
+                bullets = cached.get("bullets", [])
+                source = "llm-cache"
+            else:
+                try:
+                    result = rewrite_llm(
+                        outline.get("book", ""), outline["chapter"], section, body,
+                        index, len(outline["sections"]), provider, llm_base, llm_model,
+                        llm_key, args.api_mode, args.api_thinking,
+                        args.llm_timeout, args.llm_retries,
+                    )
+                    candidate = re.sub(r"\s+", "", result["narration"])
+                    if 60 <= len(candidate) <= 900:
+                        narration = candidate
+                        bullets = result.get("bullets", [])
+                        source = "llm"
+                        cache[key] = {"narration": narration, "bullets": bullets,
+                                      "provider": provider, "model": llm_model}
+                        ec.log(f"[LLM] S{index + 1:02d} 改写完成：{len(narration)} 字")
+                    else:
+                        ec.log(f"[LLM] S{index + 1:02d} 输出长度异常，保留抽取稿")
+                except Exception as exc:  # noqa: BLE001
+                    ec.log(f"[LLM] S{index + 1:02d} 失败，回退抽取稿：{exc}")
         scenes.append({
             "id": f"S{index + 1:02d}",
             "section_number": section["number"],
             "title": section["title"],
             "narration": narration,
+            "bullets": bullets,
+            "source": source,
             "source_pages": [section["start_page"], section["end_page"]],
             "chars": len(narration),
         })
@@ -127,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         "scenes": scenes,
         "total_chars": sum(scene["chars"] for scene in scenes),
     }
+    if args.rewrite_llm:
+        ec.save_json(cache_path, {"provider": provider, "model": llm_model, "items": cache})
     ec.save_json(dirs["work"] / "script.json", script)
     md = [f"# {outline['chapter']}｜讲解脚本", ""]
     for scene in scenes:

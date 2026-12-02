@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import ebook_common as ec
+import llm_client
 
 STEPS = [
     ("02", "02_outline.py"),
@@ -48,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chapter", default="")
     parser.add_argument("--book-title", default="")
     parser.add_argument("--collect-dir", default="")
+    llm_client.add_arguments(parser, rewrite=True)
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--dpi", type=int, default=150)
     parser.add_argument("--force-ingest", action="store_true")
@@ -71,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.book_title:
         chapter_args += ["--book-title", args.book_title]
     run("02_outline.py", [str(project), *chapter_args])
-    run("03_script.py", [str(project)])
+    run("03_script.py", [str(project), *llm_client.cli_args(args)])
     run("04_storyboard.py", [str(project)])
     run("05_visuals.py", [str(project)])
     run("06_tts.py", [str(project), "--voice", args.voice])

@@ -165,6 +165,43 @@ python collect_outputs.py "projects\<书名>"
 - EPUB 没有"原书页图"，脚本会把章节文字渲染成文字页图，再走现有的书页/图示流程。
 - 旁白/画面里的书名来自 `source/book.json`：PDF 由 `--book-title` 传入，EPUB 用电子书元数据标题，`auto_book.py` 会自动写入；不同书不会再念成同一本。
 
+## 用 LLM 改写书籍口播
+
+`auto_book.py`、`run_book.py`、`run_pipeline.py`、`03_script.py` 都支持 `--rewrite-llm`：
+
+```powershell
+# 本地 Ollama（默认）
+python auto_book.py "ebook\数学精英.pdf" --chapter-range 1-2 --rewrite-llm
+
+# 火山方舟
+$env:ARK_API_KEY = "ark-..."
+python auto_book.py "ebook\数学精英.pdf" --chapter-range 1-2 `
+  --rewrite-llm `
+  --api-model "deepseek-v4-flash-ga-260731"
+```
+
+关键参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--rewrite-llm` | 开启 LLM 改写；不传则继续抽取式 |
+| `--llm-provider auto\|ollama\|volcano` | 默认 auto |
+| `--api-key` / `--llm-api-key` | 火山 API Key；也可用 `ARK_API_KEY` |
+| `--api-model` / `--llm-model` | 模型 ID 或 `ep-...`；也可用 `ARK_MODEL` |
+| `--api-mode auto\|chat\|responses` | 火山接口模式 |
+| `--api-thinking auto\|enabled\|disabled` | 默认 disabled |
+| `--force-llm` | 忽略缓存，重新改写 |
+
+行为：
+
+- 每节原文 + 页码 → LLM 改写为 180–240 字中文口播；
+- 数字、年份、算式要求原样保留，不允许自行计算；
+- 结果缓存到 `work/script_llm.json`；
+- LLM 失败/超时自动回退到抽取式脚本，不阻断出片；
+- `04_storyboard` 会优先使用 LLM 返回的 `bullets` 做分条图。
+
+图片生成 API（历史场景/氛围图）目前还没接入，下一步再加。
+
 ## 整本书批量
 
 章节清单在 `books/古今数学思想_第一册/chapters.json`（印刷页范围 + PDF 偏移）。

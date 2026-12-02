@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 import ebook_common as ec
+import llm_client
 
 
 def run(script: str, args: list[str]) -> None:
@@ -59,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dpi", type=int, default=150)
     parser.add_argument("--force", action="store_true", help="已存在成片也重跑")
     parser.add_argument("--skip-toc", action="store_true")
+    llm_client.add_arguments(parser, rewrite=True)
     args = parser.parse_args(argv)
 
     pdf = Path(args.pdf).expanduser()
@@ -112,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
             "--book-title", manifest.get("book", args.book),
         ])
         run("02_outline.py", [str(project), "--chapter", title, "--chapter-number", str(number)])
-        run("03_script.py", [str(project)])
+        run("03_script.py", [str(project), *llm_client.cli_args(args)])
         run("04_storyboard.py", [str(project)])
         run("05_visuals.py", [str(project)])
         run("06_tts.py", [str(project), "--voice", args.voice])

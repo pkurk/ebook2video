@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 
 import ebook_common as ec
+import llm_client
 
 CN_NUM = {"零": 0, "〇": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
           "六": 6, "七": 7, "八": 8, "九": 9}
@@ -377,10 +378,10 @@ def render_text_pages(project: Path, chapter_title: str, text: str, book_title: 
 
 
 def run_epub_chapter(project: Path, chapter: dict, voice: str, book_title: str,
-                     collect_dir: Path | None = None) -> None:
+                     collect_dir: Path | None = None, llm_args: list[str] | None = None) -> None:
     render_text_pages(project, chapter["title"], chapter["text"], book_title)
     run("02_outline.py", [str(project), "--chapter", chapter["title"], "--chapter-number", "1"])
-    run("03_script.py", [str(project)])
+    run("03_script.py", [str(project), *(llm_args or [])])
     run("04_storyboard.py", [str(project)])
     run("05_visuals.py", [str(project)])
     run("06_tts.py", [str(project), "--voice", voice])
@@ -419,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--projects-root", default="projects")
     parser.add_argument("--detect-only", action="store_true")
     parser.add_argument("--force", action="store_true")
+    llm_client.add_arguments(parser, rewrite=True)
     parser.add_argument("--include-front-matter", action="store_true",
                         help="保留版权/目录/前言等前置内容（默认跳过）")
     args = parser.parse_args(argv)
@@ -458,7 +460,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         range_args = ["--chapter-range", args.chapter_range] if args.chapter_range else []
         run("run_book.py", ["--pdf", str(ebook), "--book", book,
-                            "--chapters", str(manifest_path), "--voice", args.voice, *range_args])
+                            "--chapters", str(manifest_path), "--voice", args.voice,
+                            *range_args, *llm_client.cli_args(args)])
         return 0
 
     if suffix == ".epub":
@@ -490,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             ec.log(f"\n########## EPUB 第 {chapter['number']} 章：{chapter['title']} ##########")
             run_epub_chapter(project, chapter, args.voice, epub_book_title(ebook),
-                             root / "output")
+                             root / "output", llm_client.cli_args(args))
         return 0
 
     ec.eprint(f"[错误] 暂不支持格式：{suffix}（支持 PDF / EPUB / AZW3 / MOBI）")
