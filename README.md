@@ -245,7 +245,7 @@ python paper2video.py `
 
 | 参数 | 环境变量 | 说明 |
 | --- | --- | --- |
-| `--llm-provider volcano` | — | 使用火山方舟 |
+| `--llm-provider` | — | `auto`（默认）：传了 `--api-key`/`--api-model` 自动用火山；否则本地 Ollama |
 | `--llm-api-key` / `--api-key` | `ARK_API_KEY` 或 `VOLC_ARK_API_KEY` | 方舟 API Key |
 | `--llm-model` / `--api-model` | `ARK_MODEL` 或 `VOLC_ARK_MODEL` | 模型 ID 或推理接入点 `ep-...` |
 | `--llm-base` / `--api-base` | `ARK_BASE_URL` | 默认 `https://ark.cn-beijing.volces.com/api/v3` |

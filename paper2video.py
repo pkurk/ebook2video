@@ -626,8 +626,8 @@ def main(argv=None):
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--llm-provider", choices=["ollama", "volcano"], default="ollama",
-                        help="ollama=本地；volcano=火山方舟 OpenAI 兼容接口")
+    parser.add_argument("--llm-provider", choices=["auto", "ollama", "volcano"], default="auto",
+                        help="auto=有 --api-key/--api-model 时用火山，否则用本地 Ollama")
     parser.add_argument("--llm-base", "--api-base", dest="llm_base", default="",
                         help="默认：ollama=127.0.0.1:11434；volcano=ark.cn-beijing.volces.com/api/v3")
     parser.add_argument("--llm-model", "--api-model", dest="llm_model", default="",
@@ -654,6 +654,13 @@ def main(argv=None):
     ffmpeg = ec.find_ffmpeg()
 
     provider = args.llm_provider
+    if provider == "auto":
+        use_volc = bool(args.llm_api_key or os.environ.get("ARK_API_KEY")
+                        or os.environ.get("VOLC_ARK_API_KEY")
+                        or args.llm_model.startswith("ep-")
+                        or "volces.com" in args.llm_base)
+        provider = "volcano" if use_volc else "ollama"
+        ec.log(f"[LLM] 自动选择：{provider}")
     if provider == "volcano":
         llm_base = args.llm_base or os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3")
         llm_key = args.llm_api_key or os.environ.get("ARK_API_KEY", "") or os.environ.get("VOLC_ARK_API_KEY", "")
