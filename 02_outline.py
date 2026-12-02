@@ -107,12 +107,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chapter", default="")
     parser.add_argument("--max-sections", type=int, default=8)
     parser.add_argument("--chapter-number", type=int, default=1)
+    parser.add_argument("--book-title", default="")
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
     dirs = ec.project_dirs(project)
     pages_data = ec.load_json(dirs["source"] / "pages.json")
     pages = pages_data["pages"]
+    book_info_path = dirs["source"] / "book.json"
+    book_title = args.book_title
+    if not book_title and book_info_path.exists():
+        book_title = ec.load_json(book_info_path).get("title", "")
+    book_title = book_title or "未命名书籍"
     sections = extract_sections(pages, project, args.max_sections)
     toc_titles = parse_toc_titles(project, args.chapter_number)
     for section in sections:
@@ -120,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
             section["title"] = toc_titles[section["number"]]
     chapter = args.chapter or (pages[0] and "第一章 美索不达米亚的数学") or "未命名章节"
     outline = {
-        "book": "古今数学思想 第一册",
+        "book": book_title,
         "chapter": chapter,
         "pdf_start_page": pages[0]["pdf_page"],
         "pdf_end_page": pages[-1]["pdf_page"],

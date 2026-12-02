@@ -109,6 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             str(pdf), "--project", str(project),
             "--start-page", str(pdf_start), "--end-page", str(pdf_end),
             "--printed-start", str(printed_start), "--dpi", str(args.dpi),
+            "--book-title", manifest.get("book", args.book),
         ])
         run("02_outline.py", [str(project), "--chapter", title, "--chapter-number", str(number)])
         run("03_script.py", [str(project)])

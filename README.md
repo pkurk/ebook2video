@@ -61,6 +61,7 @@ python run_pipeline.py `
   --start-page 6 --end-page 20 --printed-start 1 `
   --toc-pages 1-4 `
   --chapter "第一章 美索不达米亚的数学" `
+  --book-title "古今数学思想 第一册" `
   --voice zh-CN-YunxiNeural
 ```
 
@@ -138,6 +139,7 @@ projects/<书名>/ch02_.../output/EP02 ....mp4
 - 本书仓库里已有准确的 `books/古今数学思想_第一册/chapters.json`，`auto_book.py` 会优先使用它；
 - AZW3 如果有 DRM，Calibre 也无法转换，需要先获得无 DRM 的 EPUB/PDF；
 - EPUB 没有"原书页图"，脚本会把章节文字渲染成文字页图，再走现有的书页/图示流程。
+- 旁白/画面里的书名来自 `source/book.json`：PDF 由 `--book-title` 传入，EPUB 用电子书元数据标题，`auto_book.py` 会自动写入；不同书不会再念成同一本。
 
 ## 整本书批量
 

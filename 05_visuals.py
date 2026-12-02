@@ -26,6 +26,7 @@ LINE = (70, 82, 96)
 CARD = (28, 38, 50)
 FONT = r"C:\Windows\Fonts\msyh.ttc"
 FONT_BD = r"C:\Windows\Fonts\msyhbd.ttc"
+BOOK_NAME = ""
 
 
 def font(size: int, bold: bool = False):
@@ -56,7 +57,7 @@ def wrap(draw: ImageDraw.ImageDraw, text: str, fnt, max_width: int) -> list[str]
 
 
 def header(draw: ImageDraw.ImageDraw, scene: dict) -> None:
-    draw.text((80, 42), "古今数学思想 · 第一册", font=font(24), fill=MUTED)
+    draw.text((80, 42), BOOK_NAME, font=font(24), fill=MUTED)
     draw.text((80, 78), scene["title"], font=font(34, True), fill=TEXT)
     draw.line([(80, 132), (W - 80, 132)], fill=LINE, width=2)
     draw.text((W - 260, 44), scene["id"], font=font(24), fill=GOLD)
@@ -269,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
     project = Path(args.project).expanduser().resolve()
     dirs = ec.project_dirs(project)
     storyboard = ec.load_json(dirs["work"] / "storyboard.json")
+    global BOOK_NAME
+    BOOK_NAME = storyboard.get("book") or ""
     for scene in storyboard["scenes"]:
         kind = scene["visual"]["type"]
         if kind == "title":

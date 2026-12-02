@@ -23,6 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="PDF 页图 + OCR 文本")
     parser.add_argument("pdf")
     parser.add_argument("--project", default="")
+    parser.add_argument("--book-title", default="", help="书名，用于旁白/画面；默认 PDF 文件名")
     parser.add_argument("--start-page", type=int, default=1, help="PDF 起始页，1-based")
     parser.add_argument("--end-page", type=int, default=0, help="PDF 结束页，0=到末尾")
     parser.add_argument("--printed-start", type=int, default=0, help="起始页对应的印刷页码")
@@ -69,6 +70,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.limit and len(pages) >= args.limit:
             break
     doc.close()
+    ec.save_json(dirs["source"] / "book.json", {
+        "title": args.book_title or pdf.stem,
+        "pdf": str(pdf),
+        "total_pages": total,
+    })
     ec.save_json(dirs["source"] / "pages.json", {
         "pdf": str(pdf),
         "total_pages": total,

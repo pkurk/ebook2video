@@ -25,10 +25,10 @@ VISUAL_BY_SECTION = {
 }
 
 
-def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: list[dict]) -> dict:
+def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: list[dict], book: str) -> dict:
     title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", chapter).strip() or chapter
     if index == 0:
-        return {"type": "title", "kicker": f"《古今数学思想》第一册",
+        return {"type": "title", "kicker": f"《{book}》",
                 "title": title, "subtitle": scene["title"]}
     if index == total - 1:
         bullets = [item["title"] for item in all_scenes[-5:]]
@@ -40,11 +40,11 @@ def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: 
             "bullets": [s[:36] for s in sentences[:2]] or [scene["title"]]}
 
 
-def spec_for(section_number: int, scene: dict) -> dict:
+def spec_for(section_number: int, scene: dict, book: str) -> dict:
     kind = VISUAL_BY_SECTION.get(section_number, "book_crop")
     first_page = scene["source_pages"][0]
     if kind == "title":
-        return {"type": "title", "kicker": "《古今数学思想》第一册 · 第一章",
+        return {"type": "title", "kicker": f"《{book}》",
                 "title": "美索不达米亚的数学", "subtitle": "没有零的文明，怎么计数？"}
     if kind == "timeline":
         return {"type": "timeline", "title": "从苏美尔到亚历山大", "events": [
@@ -99,9 +99,9 @@ def main(argv: list[str] | None = None) -> int:
     legacy = "美索不达米亚" in script["chapter"]
     for index, scene in enumerate(script["scenes"]):
         duration = max(args.min_duration, round(scene["chars"] / args.chars_per_second, 1))
-        visual = (spec_for(scene["section_number"], scene) if legacy
+        visual = (spec_for(scene["section_number"], scene, script["book"]) if legacy
                   else generic_spec(index, len(script["scenes"]), scene,
-                                    script["chapter"], script["scenes"]))
+                                    script["chapter"], script["scenes"], script["book"]))
         scenes.append({
             **scene,
             "duration": duration,

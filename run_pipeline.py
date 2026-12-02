@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--printed-start", type=int, default=1)
     parser.add_argument("--toc-pages", default="1-4")
     parser.add_argument("--chapter", default="")
+    parser.add_argument("--book-title", default="")
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--dpi", type=int, default=150)
     parser.add_argument("--force-ingest", action="store_true")
@@ -63,8 +64,11 @@ def main(argv: list[str] | None = None) -> int:
             args.pdf, "--project", str(project),
             "--start-page", str(args.start_page), "--end-page", str(args.end_page),
             "--printed-start", str(args.printed_start), "--dpi", str(args.dpi),
+            "--book-title", args.book_title or Path(args.pdf).stem,
         ])
     chapter_args = ["--chapter", args.chapter] if args.chapter else []
+    if args.book_title:
+        chapter_args += ["--book-title", args.book_title]
     run("02_outline.py", [str(project), *chapter_args])
     run("03_script.py", [str(project)])
     run("04_storyboard.py", [str(project)])

@@ -228,7 +228,17 @@ def epub_chapters(epub_path: Path) -> list[dict]:
     return chapters
 
 
-def render_text_pages(project: Path, chapter_title: str, text: str) -> list[dict]:
+def epub_book_title(epub_path: Path) -> str:
+    from ebooklib import epub as epub_lib
+
+    try:
+        book = epub_lib.read_epub(str(epub_path))
+        return (book.get_metadata("DC", "title") or [("",)])[0][0] or epub_path.stem
+    except Exception:
+        return epub_path.stem
+
+
+def render_text_pages(project: Path, chapter_title: str, text: str, book_title: str) -> list[dict]:
     from PIL import Image, ImageDraw, ImageFont
 
     pages_dir = project / "source" / "pages"
@@ -262,6 +272,7 @@ def render_text_pages(project: Path, chapter_title: str, text: str) -> list[dict
         pages.append({"pdf_page": page_number, "printed_page": page_number,
                       "image": str(image_path.relative_to(project)),
                       "text": str(text_path.relative_to(project)), "chars": len(chunk)})
+    ec.save_json(project / "source" / "book.json", {"title": book_title, "source": "epub"})
     ec.save_json(project / "source" / "pages.json", {
         "source": "epub", "pages": pages, "dpi": 0,
         "start_page": 1, "end_page": len(pages),
@@ -269,8 +280,8 @@ def render_text_pages(project: Path, chapter_title: str, text: str) -> list[dict
     return pages
 
 
-def run_epub_chapter(project: Path, chapter: dict, voice: str) -> None:
-    render_text_pages(project, chapter["title"], chapter["text"])
+def run_epub_chapter(project: Path, chapter: dict, voice: str, book_title: str) -> None:
+    render_text_pages(project, chapter["title"], chapter["text"], book_title)
     run("02_outline.py", [str(project), "--chapter", chapter["title"], "--chapter-number", "1"])
     run("03_script.py", [str(project)])
     run("04_storyboard.py", [str(project)])
@@ -364,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
                 ec.log(f"[跳过] 第 {chapter['number']} 章已存在")
                 continue
             ec.log(f"\n########## EPUB 第 {chapter['number']} 章：{chapter['title']} ##########")
-            run_epub_chapter(project, chapter, args.voice)
+            run_epub_chapter(project, chapter, args.voice, epub_book_title(ebook))
         return 0
 
     ec.eprint(f"[错误] 暂不支持格式：{suffix}（支持 PDF / EPUB / AZW3 / MOBI）")

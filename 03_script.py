@@ -95,7 +95,8 @@ def main(argv: list[str] | None = None) -> int:
         chapter_label = label_match.group(1) if label_match else chapter
         chapter_title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", chapter).strip()
         if index == 0:
-            narration = f"《古今数学思想》第一册，{chapter_label}，{chapter_title}。{body}"
+            book_title = outline.get("book") or "本书"
+            narration = f"《{book_title}》，{chapter_label}，{chapter_title}。{body}"
         elif index == len(outline["sections"]) - 1:
             narration = f"{body}这一章就讲到这里，下一章继续。"
         else:
