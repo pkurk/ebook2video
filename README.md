@@ -225,6 +225,38 @@ projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4
 
 ![论文结果图](docs/sample_paper_results.png)
 
+### 使用火山方舟（豆包）LLM 生成讲解稿
+
+没有 profile 时，除了本地 Ollama，也可以接火山方舟的 OpenAI 兼容接口：
+
+```powershell
+$env:ARK_API_KEY = "你的方舟 API Key"
+$env:ARK_MODEL   = "模型 ID 或 ep-xxxxxxxx"   # 可选，也可以用 --llm-model
+
+python paper2video.py `
+  --pdf "paper\某篇论文.pdf" `
+  --project "projects\某篇论文" `
+  --llm-provider volcano `
+  --llm-model "ep-xxxxxxxx" `
+  --llm-base "https://ark.cn-beijing.volces.com/api/v3"
+```
+
+参数：
+
+| 参数 | 环境变量 | 说明 |
+| --- | --- | --- |
+| `--llm-provider volcano` | — | 使用火山方舟 |
+| `--llm-api-key` | `ARK_API_KEY` 或 `VOLC_ARK_API_KEY` | 方舟 API Key |
+| `--llm-model` | `ARK_MODEL` 或 `VOLC_ARK_MODEL` | 模型 ID 或推理接入点 `ep-...` |
+| `--llm-base` | `ARK_BASE_URL` | 默认 `https://ark.cn-beijing.volces.com/api/v3` |
+
+API Key 在火山方舟控制台的 [API Key 页面](https://console.volcengine.com/ark/region:cn-beijing/apikey) 创建；模型 ID/接入点从“模型广场/推理接入点”复制。
+
+注意：
+
+- 如果 `papers/<文件名>/profile.json` 已存在，脚本会直接用它，不会再调用 LLM；要重新生成，先删除该文件；
+- API Key 只通过环境变量或参数传入，不写入 profile，也不会提交到仓库。
+
 ### 已内置的两篇论文
 
 | 论文 | profile | 成片 |

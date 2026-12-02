@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -432,31 +433,61 @@ DRAWERS = {
 }
 
 
-def _llm(prompt: str, base: str, model: str, timeout: int = 600) -> str:
+def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
+         timeout: int = 600, retries: int = 2) -> str:
     import json as _json
+    import time
+    import urllib.error
     import urllib.request
 
-    req = urllib.request.Request(
-        base.rstrip("/") + "/api/chat",
-        data=_json.dumps({
+    provider = provider.lower()
+    if provider == "volcano":
+        url = base.rstrip("/") + "/chat/completions"
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.3,
+            "max_tokens": 900,
+        }
+        headers = {"Content-Type": "application/json",
+                   "Authorization": f"Bearer {api_key}"}
+    else:
+        url = base.rstrip("/") + "/api/chat"
+        payload = {
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
             "options": {"temperature": 0.3, "num_predict": 500},
-        }).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    data = _json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8"))
-    text = (data.get("message") or {}).get("content", "").strip()
-    text = text.replace("\r", " ").replace("\n", " ")
-    text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
-    text = re.sub(r"章节主题是[^。！？]{0,40}[。！？]\s*", "", text)
-    # 截到约 260 字，尽量停在句末
-    if len(text) > 260:
-        cut = text[:260]
-        pos = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
-        text = cut[:pos + 1] if pos > 120 else cut.rstrip("，,；;") + "。"
-    return text
+        }
+        headers = {"Content-Type": "application/json"}
+
+    last_error = ""
+    for attempt in range(1, retries + 2):
+        try:
+            request = urllib.request.Request(
+                url, data=_json.dumps(payload).encode("utf-8"), headers=headers,
+            )
+            data = _json.loads(urllib.request.urlopen(request, timeout=timeout).read().decode("utf-8"))
+            if provider == "volcano":
+                text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+            else:
+                text = (data.get("message") or {}).get("content", "")
+            text = str(text).strip().replace("\r", " ").replace("\n", " ")
+            text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
+            text = re.sub(r"章节主题[是：:][^。！？]{0,50}[。！？]\s*", "", text)
+            if len(text) > 260:
+                cut = text[:260]
+                pos = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
+                text = cut[:pos + 1] if pos > 120 else cut.rstrip("，,；;") + "。"
+            return text
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")[:500]
+            last_error = f"HTTP {exc.code}: {body}"
+        except Exception as exc:
+            last_error = str(exc)
+        if attempt <= retries:
+            time.sleep(2 * attempt)
+    raise RuntimeError(f"LLM 调用失败：{last_error}")
 
 
 def _paper_text(pdf: Path) -> tuple[str, str, str]:
@@ -499,7 +530,7 @@ def _bullets(text: str, fallback: str) -> list[str]:
     return out
 
 
-def _generate_profile(pdf: Path, base: str, model: str) -> dict:
+def _generate_profile(pdf: Path, provider: str, base: str, model: str, api_key: str) -> dict:
     title, abstract, full = _paper_text(pdf)
     if not abstract:
         abstract = _slice(full, title, 2500)
@@ -514,7 +545,7 @@ def _generate_profile(pdf: Path, base: str, model: str) -> dict:
     intro = _llm(
         "你是严谨的中文论文讲解作者。根据以下标题和摘要，写一段 150 字左右的开场白，"
         "讲清论文做了什么、为什么重要，不要编造数字，只输出正文。\n\n标题：" + title + "\n摘要：" + abstract,
-        base, model,
+        provider, base, model, api_key,
     ) or title
     scenes.append({
         "id": "S01", "type": "title", "title": title,
@@ -528,7 +559,7 @@ def _generate_profile(pdf: Path, base: str, model: str) -> dict:
             "你是严谨的中文论文讲解作者。根据以下论文片段，写一段 180-220 字的中文讲解旁白。"
             "要求：只基于原文，保留关键数字和术语，不编造；口语化；只输出正文。\n\n"
             f"章节主题：{heading}\n论文片段：{chunk[:2600]}",
-            base, model,
+            provider, base, model, api_key,
         )
         if len(text) < 20:
             continue
@@ -547,7 +578,8 @@ def _generate_profile(pdf: Path, base: str, model: str) -> dict:
     return {"header": f"论文精读 · {short}", "output_name": f"{short}_中文精读", "scenes": scenes}
 
 
-def load_profile(pdf: Path, base: str = "", model: str = "", use_llm: bool = True) -> dict:
+def load_profile(pdf: Path, provider: str = "ollama", base: str = "", model: str = "",
+                 api_key: str = "", use_llm: bool = True) -> dict:
     profile = ec.ROOT / "papers" / pdf.stem / "profile.json"
     if profile.exists():
         data = ec.load_json(profile)
@@ -571,9 +603,9 @@ def load_profile(pdf: Path, base: str = "", model: str = "", use_llm: bool = Tru
     if pdf.stem.startswith("1706.03762") or "Attention Is All You Need" in pdf.name or "Attention Is All You Need" in first_text:
         return {"header": "论文精读 · Attention Is All You Need",
                 "output_name": "Attention_Is_All_You_Need_中文精读", "scenes": SCENES}
-    if use_llm and base and model:
-        ec.log("[论文] 未找到 profile，使用本地 LLM 自动生成讲解结构…")
-        profile = _generate_profile(pdf, base, model)
+    if use_llm and base and model and (provider != "volcano" or api_key):
+        ec.log(f"[论文] 未找到 profile，使用 {provider} 自动生成讲解结构…")
+        profile = _generate_profile(pdf, provider, base, model, api_key)
         out = ec.ROOT / "papers" / pdf.stem / "profile.json"
         ec.save_json(out, profile)
         ec.log(f"[论文] 已生成：{out}")
@@ -594,8 +626,11 @@ def main(argv=None):
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--llm-base", default="http://127.0.0.1:11434")
-    parser.add_argument("--llm-model", default="qwen2.5-3b-local:latest")
+    parser.add_argument("--llm-provider", choices=["ollama", "volcano"], default="ollama",
+                        help="ollama=本地；volcano=火山方舟 OpenAI 兼容接口")
+    parser.add_argument("--llm-base", default="", help="默认：ollama=127.0.0.1:11434；volcano=ark.cn-beijing.volces.com/api/v3")
+    parser.add_argument("--llm-model", default="", help="模型 ID 或方舟推理接入点 ep-...")
+    parser.add_argument("--llm-api-key", default="", help="方舟 API Key；也可用环境变量 ARK_API_KEY")
     parser.add_argument("--no-llm", action="store_true")
     args = parser.parse_args(argv)
 
@@ -615,10 +650,25 @@ def main(argv=None):
     shutil.copy2(pdf, project / "source" / pdf.name)
     ffmpeg = ec.find_ffmpeg()
 
-    profile = load_profile(pdf, args.llm_base, args.llm_model, not args.no_llm)
+    provider = args.llm_provider
+    if provider == "volcano":
+        llm_base = args.llm_base or os.environ.get("ARK_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3")
+        llm_key = args.llm_api_key or os.environ.get("ARK_API_KEY", "") or os.environ.get("VOLC_ARK_API_KEY", "")
+        llm_model = args.llm_model or os.environ.get("ARK_MODEL", "") or os.environ.get("VOLC_ARK_MODEL", "")
+    else:
+        llm_base = args.llm_base or "http://127.0.0.1:11434"
+        llm_model = args.llm_model or "qwen2.5-3b-local:latest"
+        llm_key = ""
+    profile = load_profile(pdf, provider, llm_base, llm_model, llm_key, not args.no_llm)
     if not profile:
         ec.eprint(f"[错误] 没有找到这篇论文的讲解 profile：{pdf.stem}")
-        ec.eprint("可在 papers/<论文文件名>/profile.json 中添加场景，或接入 LLM 自动生成。")
+        if args.no_llm:
+            ec.eprint("已指定 --no-llm；可在 papers/<论文文件名>/profile.json 中手写场景。")
+        elif provider == "volcano":
+            ec.eprint("火山方舟生成需要：--llm-model（模型 ID 或 ep-...）和 ARK_API_KEY。")
+            ec.eprint('示例：$env:ARK_API_KEY="..."；--llm-provider volcano --llm-model "ep-..."')
+        else:
+            ec.eprint("本地 Ollama 未就绪；先运行 start_local_llm.bat，或改用 --llm-provider volcano。")
         return 2
     global PAPER_HEADER
     PAPER_HEADER = profile.get("header", "论文精读")
