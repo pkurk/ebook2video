@@ -488,12 +488,21 @@ def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
                     if not text:
                         parts = []
                         for item in data.get("output") or []:
+                            if isinstance(item.get("text"), str):
+                                parts.append(item["text"])
                             for part in item.get("content") or []:
                                 if isinstance(part, dict) and part.get("text"):
                                     parts.append(str(part["text"]))
                         text = " ".join(parts)
                 else:
-                    text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "")
+                    message = (data.get("choices") or [{}])[0].get("message") or {}
+                    text = message.get("content") or message.get("reasoning_content") or ""
+                    if isinstance(text, list):
+                        text = " ".join(str(part.get("text", "")) if isinstance(part, dict) else str(part)
+                                        for part in text)
+                if not str(text).strip():
+                    last_error = "空响应：" + _json.dumps(data, ensure_ascii=False)[:700]
+                    continue
                 text = str(text).strip().replace("\r", " ").replace("\n", " ")
                 text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
                 text = re.sub(r"章节主题[是：:][^。！？]{0,50}[。！？]\s*", "", text)
