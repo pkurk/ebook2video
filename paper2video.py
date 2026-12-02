@@ -395,7 +395,22 @@ def load_profile(pdf: Path) -> dict:
         data = ec.load_json(profile)
         data.setdefault("header", "论文精读")
         return data
-    if pdf.stem.startswith("1706.03762") or "Attention Is All You Need" in pdf.name:
+    # 文件名被改过时，用首页标题识别
+    first_text = ""
+    try:
+        import pymupdf
+        doc = pymupdf.open(pdf)
+        first_text = doc[0].get_text("text")[:6000]
+        doc.close()
+    except Exception:
+        pass
+    if "Training language models to follow instructions" in first_text:
+        alt = ec.ROOT / "papers" / "2203.02155v1" / "profile.json"
+        if alt.exists():
+            data = ec.load_json(alt)
+            data.setdefault("header", "论文精读 · InstructGPT")
+            return data
+    if pdf.stem.startswith("1706.03762") or "Attention Is All You Need" in pdf.name or "Attention Is All You Need" in first_text:
         return {"header": "论文精读 · Attention Is All You Need",
                 "output_name": "Attention_Is_All_You_Need_中文精读", "scenes": SCENES}
     return {}
