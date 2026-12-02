@@ -25,7 +25,22 @@ from pathlib import Path
 
 import ebook_common as ec
 
-CHAPTER_RE = re.compile(r"^第\s*(\d{1,2})\s*[.．]?\s*[章童]\s*(.*)$")
+CN_NUM = {"零": 0, "〇": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+          "六": 6, "七": 7, "八": 8, "九": 9}
+
+
+def cn_to_int(text: str) -> int:
+    if text.isdigit():
+        return int(text)
+    if "十" in text:
+        left, _, right = text.partition("十")
+        tens = CN_NUM.get(left, 1) if left else 1
+        ones = CN_NUM.get(right, 0) if right else 0
+        return tens * 10 + ones
+    return CN_NUM.get(text, 0)
+
+
+CHAPTER_RE = re.compile(r"^第\s*([0-9一二三四五六七八九十百零〇]{1,3})\s*[-—–~－]*\s*[.．]?\s*[章童]\s*(.*)$")
 
 
 def run(script: str, args: list[str]) -> None:
@@ -97,7 +112,7 @@ def parse_range(text: str) -> tuple[int, int]:
 
 # ---------------- PDF ----------------
 
-def pdf_toc_chapters(pdf: Path, cache: Path, toc_pages: int = 4) -> list[dict]:
+def pdf_toc_chapters(pdf: Path, cache: Path, toc_pages: int = 8) -> list[dict]:
     import pymupdf
 
     doc = pymupdf.open(pdf)
@@ -132,12 +147,17 @@ def pdf_toc_chapters(pdf: Path, cache: Path, toc_pages: int = 4) -> list[dict]:
             text.write_text(raw, encoding="utf-8")
         for line in raw.splitlines():
             line = line.strip()
+            # OCR 常把“第十一章”识别成“第十--章”
+            line = re.sub(r"十[-—–~－]+章", "十一章", line)
             match = CHAPTER_RE.match(line)
             if match:
-                number = int(match.group(1))
+                number = cn_to_int(match.group(1))
                 rest = match.group(2).strip()
                 page_match = re.search(r"(\d{1,3})\s*$", rest)
-                title = re.sub(r"[.·…\s]*\d{1,3}\s*$", "", rest).strip(" .。、·…-—")
+                title = re.sub(r"[.·…\s]*\d{1,3}\s*$", "", rest).strip(" .。、·…-—,，：:")
+                title = re.sub(r"[·\"“”*]+", "", title)
+                title = re.sub(r"[，,]{2,}", "，", title)
+                title = re.sub(r"^[：:、\s]+", "", title)
                 if title and number not in found:
                     start = int(page_match.group(1)) if page_match else 0
                     previous = max([c["printed_start"] for c in found.values()] or [0])
@@ -172,18 +192,22 @@ def pdf_toc_chapters(pdf: Path, cache: Path, toc_pages: int = 4) -> list[dict]:
     return chapters
 
 
-def detect_pdf_offset(pdf: Path, chapters: list[dict], cache: Path, scan: int = 12) -> int:
+def detect_pdf_offset(pdf: Path, chapters: list[dict], cache: Path, scan: int = 40,
+                      toc_pages: int = 8) -> int:
     """找第 1 章标题在正文中的 PDF 页，返回 printed_start=1 对应的偏移。"""
     import pymupdf
 
     if not chapters:
         return 0
     first = chapters[0]
-    needle = re.sub(r"\s+", "", re.sub(r"^第\s*\d+\s*[章童]\s*", "", first["title"]))[:10]
-    if not needle:
-        return 0
+    title = re.sub(r"\s+", "", re.sub(r"^第\s*[0-9一二三四五六七八九十百零〇]+\s*[章童]\s*", "", first["title"]))
+    needle = title[:12]
+    number = int(first.get("number") or 1)
+    cn = "一二三四五六七八九十"[number - 1] if 1 <= number <= 10 else str(number)
+    markers = [f"第{cn}章", f"第{number}章"]
     doc = pymupdf.open(pdf)
-    for page_number in range(1, min(scan, doc.page_count) + 1):
+    # 目录页之后开始找正文第一章，避免把目录页当正文
+    for page_number in range(toc_pages + 1, min(scan, doc.page_count) + 1):
         image = cache / f"scan_{page_number:04d}.png"
         text = cache / f"scan_{page_number:04d}.txt"
         if text.exists():
@@ -196,18 +220,18 @@ def detect_pdf_offset(pdf: Path, chapters: list[dict], cache: Path, scan: int = 
             raw = ec.ocr_page(image)
             text.write_text(raw, encoding="utf-8")
         plain = re.sub(r"[\s\.·…—\-]+", "", raw)
-        if needle in plain and page_number > 4:
+        if (needle and needle in plain) or any(marker in plain for marker in markers):
             doc.close()
             return page_number - first["printed_start"]
     doc.close()
     return 0
 
 
-def detect_pdf(pdf: Path, cache: Path) -> dict:
-    chapters = pdf_toc_chapters(pdf, cache)
+def detect_pdf(pdf: Path, cache: Path, toc_pages: int = 8) -> dict:
+    chapters = pdf_toc_chapters(pdf, cache, toc_pages)
     if not chapters:
         raise RuntimeError("无法从 PDF 目录/书签识别章节；可先用 run_book.py + 手写 chapters.json")
-    offset = detect_pdf_offset(pdf, chapters, cache)
+    offset = detect_pdf_offset(pdf, chapters, cache, toc_pages=toc_pages)
     import pymupdf
     total = pymupdf.open(pdf).page_count
     last_end = total - offset
@@ -391,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("ebook")
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--chapter-range", default="")
+    parser.add_argument("--toc-pages", type=int, default=8, help="PDF 前面多少页当目录页扫描")
     parser.add_argument("--projects-root", default="projects")
     parser.add_argument("--detect-only", action="store_true")
     parser.add_argument("--force", action="store_true")
@@ -423,7 +448,7 @@ def main(argv: list[str] | None = None) -> int:
             ec.log(f"[章节] 使用已有章节目录：{existing}")
         else:
             cache = ec.ROOT / "books" / book / "toc_cache"
-            manifest = detect_pdf(ebook, cache)
+            manifest = detect_pdf(ebook, cache, args.toc_pages)
             manifest_path = ec.ROOT / "books" / book / "chapters.json"
             ec.save_json(manifest_path, manifest)
         ec.log(f"[章节] {len(manifest['chapters'])} 章｜PDF 偏移 {manifest['printed_offset']}")

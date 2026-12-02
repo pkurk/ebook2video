@@ -142,7 +142,9 @@ python collect_outputs.py "projects\<书名>"
 
 注意：
 
-- 扫描版 PDF 的自动章节识别依赖目录页 OCR；识别不准时可用 `books/<书名>/chapters.json` 手工校正；
+- 扫描版 PDF 会自动 OCR 前面的目录页（`--toc-pages`，默认 8 页），支持中文章节号（第一章、第十一章）和 OCR 的 `第十--章` 变体；
+- 印刷页码与 PDF 页码的偏移会自动检测：在目录之后找第一章正文页，用 `PDF 页 - 印刷页` 得到偏移；《数学精英》检测出的偏移是 10；
+- 识别不准时可用 `books/<书名>/chapters.json` 手工校正；
 - 本书仓库里已有准确的 `books/古今数学思想_第一册/chapters.json`，`auto_book.py` 会优先使用它；
 - AZW3 如果有 DRM，Calibre 也无法转换，需要先获得无 DRM 的 EPUB/PDF；
 - AZW3/EPUB 按顶层目录合并，避免一个 EPUB 被拆成几十个 spine 片段；
