@@ -459,7 +459,7 @@ def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
                         "model": model,
                         "input": [{"role": "user", "content": [
                             {"type": "input_text", "text": prompt}]}],
-                        "max_output_tokens": 900,
+                        "max_output_tokens": 4096,
                     }
                 elif provider == "volcano":
                     url = base.rstrip("/") + "/chat/completions"
@@ -467,7 +467,7 @@ def _llm(prompt: str, provider: str, base: str, model: str, api_key: str = "",
                         "model": model,
                         "messages": [{"role": "user", "content": prompt}],
                         "temperature": 0.3,
-                        "max_tokens": 900,
+                        "max_tokens": 4096,
                     }
                 else:
                     url = base.rstrip("/") + "/api/chat"
