@@ -14,3 +14,8 @@ _ff_test.mp4
 tmp*.bat
 tmp*.txt
 projects/**/ch*/
+books/*.epub
+books/*.azw3
+books/*.mobi
+books/**/toc_cache/
+books/**/converted.epub

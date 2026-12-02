@@ -138,3 +138,7 @@ def ocr_page(image_path: Path) -> str:
         parts.sort(key=lambda part: part[0])
         merged.append("".join(part[1] for part in parts))
     return clean_ocr_lines(merged)
+
+
+def eprint(*args, **kwargs) -> None:
+    print(*args, file=sys.stderr, **kwargs)

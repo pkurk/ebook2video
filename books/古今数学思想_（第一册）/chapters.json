@@ -1,0 +1,91 @@
+{
+  "book": "古今数学思想  （第一册）",
+  "printed_offset": 5,
+  "total_pdf_pages": 357,
+  "chapters": [
+    {
+      "number": 1,
+      "title": "第1章 美索波达米亚的数学",
+      "printed_start": 1,
+      "printed_end": 15
+    },
+    {
+      "number": 2,
+      "title": "第2章 埃及的数学",
+      "printed_start": 16,
+      "printed_end": 26
+    },
+    {
+      "number": 3,
+      "title": "第3章 古典希腊数学的产生",
+      "printed_start": 27,
+      "printed_end": 64
+    },
+    {
+      "number": 4,
+      "title": "第4章 Euclid 和 Apolionins",
+      "printed_start": 65,
+      "printed_end": 113
+    },
+    {
+      "number": 5,
+      "title": "第5章 希腊亚历山大里亚时期：几何与三角",
+      "printed_start": 114,
+      "printed_end": 146
+    },
+    {
+      "number": 6,
+      "title": "第6章 亚历山大里亚时期：算术和代数的复兴",
+      "printed_start": 147,
+      "printed_end": 164
+    },
+    {
+      "number": 7,
+      "title": "第7章 希腊人对自然形成理性观点的过程",
+      "printed_start": 165,
+      "printed_end": 199
+    },
+    {
+      "number": 8,
+      "title": "第8章 希腊世界的衰替F61",
+      "printed_start": 200,
+      "printed_end": 208
+    },
+    {
+      "number": 9,
+      "title": "第9章 印度和阿拉伯的数学",
+      "printed_start": 209,
+      "printed_end": 229
+    },
+    {
+      "number": 10,
+      "title": "第10章 欧洲中世纪时期",
+      "printed_start": 230,
+      "printed_end": 247
+    },
+    {
+      "number": 11,
+      "title": "第11章 文艺复兴",
+      "printed_start": 248,
+      "printed_end": 266
+    },
+    {
+      "number": 12,
+      "title": "第12章 文艺复兴时期数学的贡献",
+      "printed_start": 267,
+      "printed_end": 289
+    },
+    {
+      "number": 13,
+      "title": "第13章 十六、十七世纪的算术和代数",
+      "printed_start": 290,
+      "printed_end": 332
+    },
+    {
+      "number": 14,
+      "title": "第14章 射影几何的肇始",
+      "printed_start": 333,
+      "printed_end": 352
+    }
+  ]
+}

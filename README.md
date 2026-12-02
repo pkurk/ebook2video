@@ -102,6 +102,43 @@ projects/古今数学思想_第一册/
    └─ EP01_美索不达米亚的数学.mp4
 ```
 
+## 只给电子书路径：auto_book.py
+
+```powershell
+# 先看自动识别出的章节
+python auto_book.py "ebook\古今数学思想  （第一册）.pdf" --detect-only
+
+# 全量或指定章节
+python auto_book.py "ebook\古今数学思想  （第一册）.pdf" --chapter-range 1-14
+python auto_book.py "ebook\某本书.epub" --chapter-range 1-3
+python auto_book.py "ebook\某本书.azw3" --voice zh-CN-YunxiNeural
+```
+
+输出：
+
+```text
+projects/<书名>/ch01_.../output/EP01 ....mp4
+projects/<书名>/ch02_.../output/EP02 ....mp4
+...
+```
+
+### 支持的格式
+
+| 格式 | 处理方式 | 状态 |
+| --- | --- | --- |
+| PDF（有文本层/书签） | PyMuPDF + 书签 | 支持 |
+| PDF（扫描版） | 页图 + RapidOCR + 目录页识别 | 支持 |
+| EPUB | ebooklib 解析 spine/nav，按章生成文字页图 | 支持 |
+| AZW3 / MOBI | Calibre `ebook-convert` 转 EPUB | 支持（非 DRM） |
+| DOCX / TXT / MD | 暂未接入 | 待加 |
+
+注意：
+
+- 扫描版 PDF 的自动章节识别依赖目录页 OCR；识别不准时可用 `books/<书名>/chapters.json` 手工校正；
+- 本书仓库里已有准确的 `books/古今数学思想_第一册/chapters.json`，`auto_book.py` 会优先使用它；
+- AZW3 如果有 DRM，Calibre 也无法转换，需要先获得无 DRM 的 EPUB/PDF；
+- EPUB 没有"原书页图"，脚本会把章节文字渲染成文字页图，再走现有的书页/图示流程。
+
 ## 整本书批量
 
 章节清单在 `books/古今数学思想_第一册/chapters.json`（印刷页范围 + PDF 偏移）。
@@ -149,7 +186,9 @@ projects/古今数学思想_第一册/ch02_埃及的数学/
 | `06_tts.py` | edge-tts 逐场配音 + `timing.json` |
 | `07_render_scenes.py` | 视觉图 + 配音 → 场景 mp4 |
 | `08_assemble.py` | 拼接、字幕、输出成片 |
-| `run_pipeline.py` | 全流程串联 |
+| `run_pipeline.py` | 单章全流程串联 |
+| `run_book.py` | 按章批量（PDF） |
+| `auto_book.py` | 只给电子书路径，自动识别章节/格式 |
 
 ## 当前 MVP 的边界
 
@@ -176,6 +215,8 @@ rapidocr_onnxruntime
 pillow
 edge-tts
 numpy
+ebooklib
+beautifulsoup4
 ```
 
 ffmpeg 需单独安装或放到 `tools/ffmpeg_safe/ffmpeg.exe`。
