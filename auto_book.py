@@ -35,6 +35,35 @@ def run(script: str, args: list[str]) -> None:
         raise SystemExit(f"{script} 失败：{proc.returncode}")
 
 
+def resolve_ebook(raw: str) -> Path | None:
+    path = Path(raw).expanduser()
+    if path.exists():
+        return path.resolve()
+    # Windows 终端编码异常时，按书名模糊匹配 ebook/ 下的文件
+    folder = ec.ROOT / "ebook"
+    if not folder.exists():
+        return None
+    suffix = path.suffix.lower()
+    candidates = [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() == suffix]
+    if len(candidates) == 1:
+        ec.eprint(f"[提示] 输入路径不存在，使用唯一候选：{candidates[0].name}")
+        return candidates[0]
+    norm = re.sub(r"[\W_]+", "", path.stem)
+    for candidate in candidates:
+        if norm and norm in re.sub(r"[\W_]+", "", candidate.stem):
+            ec.eprint(f"[提示] 输入路径不存在，按书名匹配：{candidate.name}")
+            return candidate
+    import difflib
+
+    names = [c.stem for c in candidates]
+    close = difflib.get_close_matches(path.stem, names, n=1, cutoff=0.3)
+    if close:
+        match = next(c for c in candidates if c.stem == close[0])
+        ec.eprint(f"[提示] 输入路径不存在，按相似度匹配：{match.name}")
+        return match
+    return None
+
+
 def find_manifest(ebook: Path) -> Path | None:
     """如果 books/<书名>/chapters.json 已存在且与书名匹配，优先用它。"""
     norm = re.sub(r"[\W_]+", "", ebook.stem)
@@ -215,10 +244,45 @@ def epub_chapters(epub_path: Path) -> list[dict]:
     if book.spine:
         order = {entry[0]: index for index, entry in enumerate(book.spine)}
         items.sort(key=lambda item: order.get(item.id, 9999))
+    docs = [item for item in items
+            if item.id != "nav" and "nav" not in item.file_name.lower()]
+    spine_index = {item.file_name: index for index, item in enumerate(docs)}
+
+    def top_entries(nodes):
+        result = []
+        for node in nodes:
+            if isinstance(node, tuple):
+                section, children = node
+                if hasattr(section, "href"):
+                    result.append(section)
+            elif hasattr(node, "href"):
+                result.append(node)
+        return result
+
+    if book.toc:
+        entries = []
+        for node in top_entries(book.toc):
+            href = (getattr(node, "href", "") or "").split("#")[0]
+            if href in spine_index:
+                entries.append((spine_index[href], getattr(node, "title", "") or href, href))
+        entries.sort()
+        if len(entries) >= 2:
+            chapters = []
+            for i, (start, title, href) in enumerate(entries):
+                end = entries[i + 1][0] if i + 1 < len(entries) else len(docs)
+                text = "\n".join(
+                    strip_html(item.get_content().decode("utf-8", errors="replace"))
+                    for item in docs[start:end]
+                )
+                if len(text.strip()) < 20:
+                    continue
+                chapters.append({"number": len(chapters) + 1, "title": title,
+                                 "text": text, "file": href})
+            if chapters:
+                return chapters
+
     chapters = []
-    for index, item in enumerate(items, start=1):
-        if item.id == "nav" or "nav" in item.file_name.lower():
-            continue
+    for index, item in enumerate(docs, start=1):
         text = strip_html(item.get_content().decode("utf-8", errors="replace"))
         if len(text) < 20:
             continue
@@ -320,9 +384,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
-    ebook = Path(args.ebook).expanduser().resolve()
-    if not ebook.exists():
-        ec.eprint(f"[错误] 找不到：{ebook}")
+    ebook = resolve_ebook(args.ebook)
+    if ebook is None:
+        ec.eprint(f"[错误] 找不到：{args.ebook}")
+        ec.eprint("提示：可以用 Python 自动取路径，例如：")
+        ec.eprint('  $book = Get-ChildItem "ebook\\*.azw3" | Select-Object -First 1 -ExpandProperty FullName')
+        ec.eprint('  python auto_book.py $book')
         return 2
     suffix = ebook.suffix.lower()
     book = safe_name(ebook.stem)
