@@ -247,6 +247,7 @@ python paper2video.py `
 | --- | --- | --- |
 | `--llm-provider` | — | `auto`（默认）：传了 `--api-key`/`--api-model` 自动用火山；否则本地 Ollama |
 | `--api-mode` | — | `auto`（默认）：先试 `chat/completions`，失败再试 `responses`；也可强制 `chat` 或 `responses` |
+| `--api-thinking` | — | `disabled`（默认）：关闭深度思考，避免 reasoning 占满输出；`auto` 表示不传该字段 |
 
 例如控制台「快捷 API 接入」里选择 **DeepSeek-V4-Flash 正式版 260731**，示例中的模型 ID 是：
 
