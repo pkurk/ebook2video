@@ -464,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
         range_args = ["--chapter-range", args.chapter_range] if args.chapter_range else []
         run("run_book.py", ["--pdf", str(ebook), "--book", book,
                             "--chapters", str(manifest_path), "--voice", args.voice,
-                            *range_args, *llm_client.cli_args(args)])
+                            *range_args, *llm_client.cli_args(args),
+                            *image_gateway.cli_args(args)])
         return 0
 
     if suffix == ".epub":
