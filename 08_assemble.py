@@ -74,10 +74,13 @@ def main(argv: list[str] | None = None) -> int:
             subs.append({"start": cursor + local, "end": cursor + local + share, "text": chunk})
             local += share
         cursor += clip_dur
-    srt = dirs["work"] / "EP01.srt"
+    episode = str(storyboard.get("episode") or "EP01")
+    safe_episode = re.sub(r'[\\/:*?"<>|]', "_", episode)
+    srt = dirs["work"] / f"{safe_episode}.srt"
     ec.write_srt(subs, srt)
 
-    output = Path(args.output).expanduser() if args.output else dirs["output"] / "EP01_美索不达米亚的数学.mp4"
+    output = (Path(args.output).expanduser() if args.output
+              else dirs["output"] / f"{safe_episode}.mp4")
     output.parent.mkdir(parents=True, exist_ok=True)
     cmd = [ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(silent)]
     if not args.no_srt:

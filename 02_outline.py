@@ -20,31 +20,38 @@ TRAIL_PAGE_RE = re.compile(r"[\s\.\-—]*(\d{1,3}|[ivxlcdmIVXLCDM]{1,5})\s*$")
 
 
 def clean_title(text: str) -> str:
-    text = re.sub(r"\s+", " ", text).strip()
-    text = TRAIL_PAGE_RE.sub("", text).strip(" .。、·-—")
+    text = re.sub(r"\s+", "", text).strip()
+    text = TRAIL_PAGE_RE.sub("", text).strip(" .。、·-—,，")
     return text[:40]
 
 
-def parse_toc_titles(project: Path) -> dict[int, str]:
+def parse_toc_titles(project: Path, chapter_number: int = 1) -> dict[int, str]:
     toc_path = project / "source" / "toc_pages.json"
     if not toc_path.exists():
         return {}
     titles: dict[int, str] = {}
+    active = None
     data = ec.load_json(toc_path)
     for page in data.get("pages", []):
         text = (project / page["text"]).read_text(encoding="utf-8")
         for line in text.splitlines():
             line = line.strip()
-            if re.search(r"第\s*2\s*[\.．章童]", line):
-                return titles
-            match = re.match(r"^(\d{1,2})\s*[\.．、]\s*(.+)$", line)
+            chapter_match = re.match(r"^第\s*(\d{1,2})\s*[.．]?\s*[章童]\s*(.*)$", line)
+            if chapter_match:
+                active = int(chapter_match.group(1))
+                if active > chapter_number:
+                    return titles
+                continue
+            if active != chapter_number:
+                continue
+            match = re.match(r"^(\d{1,2})\s*[\.．、,，]\s*(.+)$", line)
             if not match:
                 continue
             number = int(match.group(1))
             title = match.group(2)
             title = re.sub(r"[\.·…\s]{2,}\d{1,3}\s*$", "", title)
             title = re.sub(r"[.·…\s]+\d{1,3}\s*$", "", title).strip(" .。、·…-—")
-            if title and number not in titles:
+            if title and re.search(r"[\u4e00-\u9fffA-Za-z]", title) and number not in titles:
                 titles[number] = title[:40]
     return titles
 
@@ -59,7 +66,7 @@ def extract_sections(pages: list[dict], project: Path, max_sections: int) -> lis
                 continue
             number = int(match.group(1))
             title = clean_title(match.group(2))
-            if not title or len(title) < 2:
+            if not title or len(title) < 2 or not re.search(r"[\u4e00-\u9fffA-Za-z]", title):
                 continue
             if number in seen:
                 continue
@@ -99,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("project")
     parser.add_argument("--chapter", default="")
     parser.add_argument("--max-sections", type=int, default=8)
+    parser.add_argument("--chapter-number", type=int, default=1)
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
@@ -106,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     pages_data = ec.load_json(dirs["source"] / "pages.json")
     pages = pages_data["pages"]
     sections = extract_sections(pages, project, args.max_sections)
-    toc_titles = parse_toc_titles(project)
+    toc_titles = parse_toc_titles(project, args.chapter_number)
     for section in sections:
         if section["number"] in toc_titles:
             section["title"] = toc_titles[section["number"]]

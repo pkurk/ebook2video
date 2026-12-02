@@ -1,0 +1,24 @@
+{
+  "pages": [
+    {
+      "pdf_page": 1,
+      "image": "source\\toc\\page_0001.png",
+      "text": "source\\toc\\page_0001.txt"
+    },
+    {
+      "pdf_page": 2,
+      "image": "source\\toc\\page_0002.png",
+      "text": "source\\toc\\page_0002.txt"
+    },
+    {
+      "pdf_page": 3,
+      "image": "source\\toc\\page_0003.png",
+      "text": "source\\toc\\page_0003.txt"
+    },
+    {
+      "pdf_page": 4,
+      "image": "source\\toc\\page_0004.png",
+      "text": "source\\toc\\page_0004.txt"
+    }
+  ]
+}

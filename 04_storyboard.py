@@ -25,6 +25,21 @@ VISUAL_BY_SECTION = {
 }
 
 
+def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: list[dict]) -> dict:
+    title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", chapter).strip() or chapter
+    if index == 0:
+        return {"type": "title", "kicker": f"《古今数学思想》第一册",
+                "title": title, "subtitle": scene["title"]}
+    if index == total - 1:
+        bullets = [item["title"] for item in all_scenes[-5:]]
+        return {"type": "summary", "title": "本章小结", "bullets": bullets[:4]}
+    sentences = [s for s in re.split(r"(?<=[。！？])", scene["narration"]) if len(s) > 8]
+    return {"type": "book_crop", "page": scene["source_pages"][0],
+            "crop": [0.12, 0.10, 0.88, 0.92],
+            "caption": scene["title"],
+            "bullets": [s[:36] for s in sentences[:2]] or [scene["title"]]}
+
+
 def spec_for(section_number: int, scene: dict) -> dict:
     kind = VISUAL_BY_SECTION.get(section_number, "book_crop")
     first_page = scene["source_pages"][0]
@@ -81,18 +96,25 @@ def main(argv: list[str] | None = None) -> int:
     dirs = ec.project_dirs(project)
     script = ec.load_json(dirs["work"] / "script.json")
     scenes = []
-    for scene in script["scenes"]:
+    legacy = "美索不达米亚" in script["chapter"]
+    for index, scene in enumerate(script["scenes"]):
         duration = max(args.min_duration, round(scene["chars"] / args.chars_per_second, 1))
+        visual = (spec_for(scene["section_number"], scene) if legacy
+                  else generic_spec(index, len(script["scenes"]), scene,
+                                    script["chapter"], script["scenes"]))
         scenes.append({
             **scene,
             "duration": duration,
             "subtitle": scene["narration"][:60] + ("…" if len(scene["narration"]) > 60 else ""),
-            "visual": spec_for(scene["section_number"], scene),
+            "visual": visual,
         })
+    chapter_title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", script["chapter"]).strip()
+    number_match = re.search(r"第\s*(\d+)", script["chapter"])
+    number = int(number_match.group(1)) if number_match else 1
     storyboard = {
         "book": script["book"],
         "chapter": script["chapter"],
-        "episode": "EP01 美索不达米亚的数学",
+        "episode": f"EP{number:02d} {chapter_title}",
         "scenes": scenes,
         "estimated_seconds": sum(scene["duration"] for scene in scenes),
     }

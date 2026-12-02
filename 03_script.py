@@ -90,14 +90,14 @@ def main(argv: list[str] | None = None) -> int:
                     printed == section["start_page"],
                 ))
         body = pick_sentences(paragraphs, args.limit_chars)
+        chapter = outline["chapter"]
+        label_match = re.match(r"^(第\s*[0-9一二三四五六七八九十百零]+\s*[章章])", chapter)
+        chapter_label = label_match.group(1) if label_match else chapter
+        chapter_title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", chapter).strip()
         if index == 0:
-            narration = (
-                f"《古今数学思想》第一册，第一章，" 
-                f"{outline['chapter'].replace('第一章', '').strip()}。"
-                f"{body}"
-            )
+            narration = f"《古今数学思想》第一册，{chapter_label}，{chapter_title}。{body}"
         elif index == len(outline["sections"]) - 1:
-            narration = f"{body}这一章就讲到这里，下一章我们进入埃及。"
+            narration = f"{body}这一章就讲到这里，下一章继续。"
         else:
             narration = body
         narration = re.sub(r"\s+", "", narration)

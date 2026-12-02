@@ -57,10 +57,10 @@ def main(argv: list[str] | None = None) -> int:
         project = ec.ROOT / project
     dirs = ec.project_dirs(project)
     if not args.skip_toc and (args.force_ingest or not (dirs["source"] / "toc_pages.json").exists()):
-        run("01b_ingest_toc.py", ["--pdf", args.pdf, "--project", str(project), "--pages", args.toc_pages])
+        run("01b_ingest_toc.py", [args.pdf, "--project", str(project), "--pages", args.toc_pages])
     if args.force_ingest or not (dirs["source"] / "pages.json").exists():
         run("01_ingest_pdf.py", [
-            "--pdf", args.pdf, "--project", str(project),
+            args.pdf, "--project", str(project),
             "--start-page", str(args.start_page), "--end-page", str(args.end_page),
             "--printed-start", str(args.printed_start), "--dpi", str(args.dpi),
         ])

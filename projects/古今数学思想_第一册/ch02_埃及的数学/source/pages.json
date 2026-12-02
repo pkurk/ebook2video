@@ -1,0 +1,86 @@
+{
+  "pdf": "D:\\DeepSeek_work\\ebook2video\\ebook\\古今数学思想  （第一册）.pdf",
+  "total_pages": 357,
+  "start_page": 21,
+  "end_page": 31,
+  "dpi": 150,
+  "pages": [
+    {
+      "pdf_page": 21,
+      "printed_page": 16,
+      "image": "source\\pages\\page_0021.png",
+      "text": "source\\ocr\\page_0021.txt",
+      "chars": 581
+    },
+    {
+      "pdf_page": 22,
+      "printed_page": 17,
+      "image": "source\\pages\\page_0022.png",
+      "text": "source\\ocr\\page_0022.txt",
+      "chars": 789
+    },
+    {
+      "pdf_page": 23,
+      "printed_page": 18,
+      "image": "source\\pages\\page_0023.png",
+      "text": "source\\ocr\\page_0023.txt",
+      "chars": 456
+    },
+    {
+      "pdf_page": 24,
+      "printed_page": 19,
+      "image": "source\\pages\\page_0024.png",
+      "text": "source\\ocr\\page_0024.txt",
+      "chars": 584
+    },
+    {
+      "pdf_page": 25,
+      "printed_page": 20,
+      "image": "source\\pages\\page_0025.png",
+      "text": "source\\ocr\\page_0025.txt",
+      "chars": 537
+    },
+    {
+      "pdf_page": 26,
+      "printed_page": 21,
+      "image": "source\\pages\\page_0026.png",
+      "text": "source\\ocr\\page_0026.txt",
+      "chars": 722
+    },
+    {
+      "pdf_page": 27,
+      "printed_page": 22,
+      "image": "source\\pages\\page_0027.png",
+      "text": "source\\ocr\\page_0027.txt",
+      "chars": 644
+    },
+    {
+      "pdf_page": 28,
+      "printed_page": 23,
+      "image": "source\\pages\\page_0028.png",
+      "text": "source\\ocr\\page_0028.txt",
+      "chars": 719
+    },
+    {
+      "pdf_page": 29,
+      "printed_page": 24,
+      "image": "source\\pages\\page_0029.png",
+      "text": "source\\ocr\\page_0029.txt",
+      "chars": 810
+    },
+    {
+      "pdf_page": 30,
+      "printed_page": 25,
+      "image": "source\\pages\\page_0030.png",
+      "text": "source\\ocr\\page_0030.txt",
+      "chars": 698
+    },
+    {
+      "pdf_page": 31,
+      "printed_page": 26,
+      "image": "source\\pages\\page_0031.png",
+      "text": "source\\ocr\\page_0031.txt",
+      "chars": 979
+    }
+  ]
+}
