@@ -27,6 +27,7 @@ from pathlib import Path
 
 import ebook_common as ec
 import llm_client
+import image_gateway
 
 
 def run(script: str, args: list[str]) -> None:
@@ -61,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="已存在成片也重跑")
     parser.add_argument("--skip-toc", action="store_true")
     llm_client.add_arguments(parser, rewrite=True)
+    image_gateway.add_arguments(parser)
     args = parser.parse_args(argv)
 
     pdf = Path(args.pdf).expanduser()
@@ -115,8 +117,8 @@ def main(argv: list[str] | None = None) -> int:
         ])
         run("02_outline.py", [str(project), "--chapter", title, "--chapter-number", str(number)])
         run("03_script.py", [str(project), *llm_client.cli_args(args)])
-        run("04_storyboard.py", [str(project)])
-        run("05_visuals.py", [str(project)])
+        run("04_storyboard.py", [str(project), "--visual-style", args.visual_style])
+        run("05_visuals.py", [str(project), *image_gateway.cli_args(args)])
         run("06_tts.py", [str(project), "--voice", args.voice])
         run("07_render_scenes.py", [str(project)])
         run("08_assemble.py", [str(project), "--collect-dir", str(root / "output")])

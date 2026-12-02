@@ -200,7 +200,45 @@ python auto_book.py "ebook\数学精英.pdf" --chapter-range 1-2 `
 - LLM 失败/超时自动回退到抽取式脚本，不阻断出片；
 - `04_storyboard` 会优先使用 LLM 返回的 `bullets` 做分条图。
 
-图片生成 API（历史场景/氛围图）目前还没接入，下一步再加。
+
+
+## 用 Rexwit 生图（场景/氛围图）
+
+`auto_book.py`、`run_book.py`、`run_pipeline.py`、`05_visuals.py` 支持 Rexwit 生图：
+
+```powershell
+$env:REXWIT_ACCESS_ID  = "你的 accessID"
+$env:REXWIT_ACCESS_KEY = "你的 accessKey"
+$env:REXWIT_USER       = "你的 rexwit-user"
+
+python auto_book.py "ebook\数学精英.pdf" `
+  --chapter-range 1-2 `
+  --rewrite-llm `
+  --visual-style mixed `
+  --image-provider rexwit `
+  --image-model rexwit-gpt-image-2.6-flare
+```
+
+参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--image-provider` | `none`（默认）或 `rexwit` |
+| `--image-model` | 默认 `rexwit-gpt-image-2.6-flare` |
+| `--visual-style` | `bullets`=分条；`image`=中间场景都生图；`mixed`=历史/场景类生图，其余分条 |
+| `--image-access-id` / `--image-access-key` / `--image-user` | 也可用环境变量 |
+| `--image-base` | 默认 `https://dev.rexwit.com/rexwit-gateway-api` |
+| `--image-ratio` | 默认 `16:9` |
+| `--image-quality` | 默认 `high` |
+| `--image-force` | 已生成过也重新生图 |
+
+行为：
+
+- 只对 `visual.type=image` 生效；标题/小结/数学图示仍本地绘制；
+- 生成图会裁成 1920×1080，并叠加章节标题、书名、页码；
+- 生图失败自动回退分条图，不阻断整章；
+- 视觉图已存在时默认跳过，`--image-force` 强制重生成；
+- 数学/几何/公式图不要交给生图模型，继续用 PIL。
 
 ## 整本书批量
 

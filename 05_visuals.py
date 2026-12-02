@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 import ebook_common as ec
+import image_gateway
 
 W, H = 1920, 1080
 BG_TOP = (12, 18, 26)
@@ -281,9 +283,46 @@ def draw_summary(scene: dict) -> Image.Image:
     return image
 
 
+def draw_image(scene, project: Path, args) -> Image.Image:
+    visual = scene["visual"]
+    prompt = visual.get("prompt") or scene["title"]
+    raw = project / "work" / f"{scene['id']}_image_raw.png"
+    access_id = args.image_access_id or os.environ.get("REXWIT_ACCESS_ID", "")
+    access_key = args.image_access_key or os.environ.get("REXWIT_ACCESS_KEY", "")
+    user = args.image_user or os.environ.get("REXWIT_USER", "")
+    try:
+        image_gateway.generate_image(
+            prompt=prompt, out=raw, model=args.image_model, ratio=args.image_ratio,
+            access_id=access_id, access_key=access_key, user=user,
+            api_base=args.image_base, quality=args.image_quality,
+            poll_timeout=args.image_poll_timeout,
+        )
+        src = Image.open(raw).convert("RGB")
+        # cover 裁切到 16:9
+        scale = max(W / src.width, H / src.height)
+        src = src.resize((int(src.width * scale) + 1, int(src.height * scale) + 1), Image.LANCZOS)
+        left = (src.width - W) // 2
+        top = (src.height - H) // 2
+        image = src.crop((left, top, left + W, top + H))
+        draw = ImageDraw.Draw(image, "RGBA")
+        # 底部压暗，保证标题可读
+        for i in range(380):
+            alpha = int(215 * i / 380)
+            draw.rectangle((0, H - 380 + i, W, H - 380 + i + 1), fill=(8, 12, 18, alpha))
+        draw.text((90, H - 260), scene["title"], font=font(50, True), fill=TEXT)
+        draw.text((92, H - 185), f"《{BOOK_NAME}》 · 原书页 {scene.get('source_pages', [''])[0]}",
+                  font=font(26), fill=MUTED)
+        draw.text((92, H - 130), scene.get("subtitle", "")[:70], font=font(26), fill=GOLD)
+        return image
+    except Exception as exc:  # noqa: BLE001
+        ec.log(f"[生图] {scene['id']} 失败，回退分条图：{exc}")
+        return draw_bullets(scene)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="渲染分镜视觉图")
     parser.add_argument("project")
+    image_gateway.add_arguments(parser)
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
@@ -293,6 +332,10 @@ def main(argv: list[str] | None = None) -> int:
     BOOK_NAME = storyboard.get("book") or ""
     for scene in storyboard["scenes"]:
         kind = scene["visual"]["type"]
+        out = dirs["visuals"] / f"{scene['id']}.png"
+        if kind == "image" and out.exists() and not args.image_force:
+            ec.log(f"[生图] {scene['id']} 已存在，跳过（--image-force 可重生成）")
+            continue
         if kind == "title":
             image = draw_title(scene)
         elif kind == "timeline":
@@ -309,9 +352,14 @@ def main(argv: list[str] | None = None) -> int:
             image = draw_summary(scene)
         elif kind == "bullets":
             image = draw_bullets(scene)
+        elif kind == "image":
+            if args.image_provider == "rexwit":
+                image = draw_image(scene, project, args)
+            else:
+                ec.log(f"[生图] {scene['id']} 未启用 --image-provider，回退分条图")
+                image = draw_bullets(scene)
         else:
             image = draw_book_crop(scene, project)
-        out = dirs["visuals"] / f"{scene['id']}.png"
         image.save(out)
         ec.log(f"[视觉] {scene['id']} {kind} → {out.name}")
     return 0

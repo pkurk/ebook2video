@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 import ebook_common as ec
+import image_gateway
 
 VISUAL_BY_SECTION = {
     1: "title",
@@ -25,7 +26,8 @@ VISUAL_BY_SECTION = {
 }
 
 
-def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: list[dict], book: str) -> dict:
+def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: list[dict], book: str,
+                 visual_style: str = "bullets") -> dict:
     title = re.sub(r"^第\s*[0-9一二三四五六七八九十百零]+\s*[章章]\s*", "", chapter).strip() or chapter
     if index == 0:
         return {"type": "title", "kicker": f"《{book}》",
@@ -39,6 +41,22 @@ def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: 
         bullets = [s[:34] + ("…" if len(s) > 34 else "") for s in sentences[:3]]
     if len(bullets) < 2:
         bullets = [scene["title"], "从原文中提取要点", "用图示与讲解展开"]
+    if visual_style in ("image", "mixed"):
+        history_words = ("历史", "战争", "城市", "人物", "文明", "艺术", "建筑",
+                         "国王", "宗教", "时代", "埃及", "希腊", "罗马", "文艺复兴",
+                         "数学家", "学派", "金字塔", "神庙")
+        choose_image = visual_style == "image" or any(
+            word in (scene["title"] + scene["narration"][:120]) for word in history_words
+        )
+        if choose_image:
+            prompt = (
+                f"cinematic editorial illustration for a history-of-mathematics video, "
+                f"scene: {scene['title']}; {scene['narration'][:220]}; "
+                "historical accurate atmosphere, muted warm palette, no text, no letters, "
+                "no formulas, no watermark, 16:9 composition"
+            )
+            return {"type": "image", "title": scene["title"], "prompt": prompt,
+                    "bullets": bullets[:3]}
     return {"type": "bullets", "title": scene["title"], "bullets": bullets[:3]}
 
 
@@ -96,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("project")
     parser.add_argument("--chars-per-second", type=float, default=4.2)
     parser.add_argument("--min-duration", type=float, default=8.0)
+    image_gateway.add_arguments(parser)
     args = parser.parse_args(argv)
 
     project = Path(args.project).expanduser().resolve()
@@ -107,7 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         duration = max(args.min_duration, round(scene["chars"] / args.chars_per_second, 1))
         visual = (spec_for(scene["section_number"], scene, script["book"]) if legacy
                   else generic_spec(index, len(script["scenes"]), scene,
-                                    script["chapter"], script["scenes"], script["book"]))
+                                    script["chapter"], script["scenes"], script["book"],
+                                    args.visual_style))
         scenes.append({
             **scene,
             "duration": duration,
