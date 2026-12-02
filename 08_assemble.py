@@ -99,8 +99,11 @@ def main(argv: list[str] | None = None) -> int:
         collect = Path(args.collect_dir).expanduser()
         collect.mkdir(parents=True, exist_ok=True)
         target = collect / output.name
-        shutil.copy2(output, target)
-        ec.log(f"[汇总] 已复制到：{target}")
+        if target.resolve() == output.resolve():
+            ec.log(f"[汇总] 已在统一目录：{target}")
+        else:
+            shutil.copy2(output, target)
+            ec.log(f"[汇总] 已复制到：{target}")
     ec.log(f"[字幕] {srt}")
     return 0
 

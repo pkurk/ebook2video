@@ -34,10 +34,10 @@ def generic_spec(index: int, total: int, scene: dict, chapter: str, all_scenes: 
         bullets = [item["title"] for item in all_scenes[-5:]]
         return {"type": "summary", "title": "本章小结", "bullets": bullets[:4]}
     sentences = [s for s in re.split(r"(?<=[。！？])", scene["narration"]) if len(s) > 8]
-    return {"type": "book_crop", "page": scene["source_pages"][0],
-            "crop": [0.12, 0.10, 0.88, 0.92],
-            "caption": scene["title"],
-            "bullets": [s[:36] for s in sentences[:2]] or [scene["title"]]}
+    bullets = [s[:34] + ("…" if len(s) > 34 else "") for s in sentences[:3]]
+    if len(bullets) < 2:
+        bullets = [scene["title"], "从原文中提取要点", "用图示与讲解展开"]
+    return {"type": "bullets", "title": scene["title"], "bullets": bullets[:3]}
 
 
 def spec_for(section_number: int, scene: dict, book: str) -> dict:
@@ -80,9 +80,13 @@ def spec_for(section_number: int, scene: dict, book: str) -> dict:
             "几何依赖代数与经验法则",
             "为希腊数学准备了材料",
         ]}
-    return {"type": "book_crop", "page": first_page, "crop": [0.12, 0.10, 0.88, 0.92],
-            "caption": "原书 · 巴比伦人对数学的使用",
-            "bullets": ["数学用于土地、工程与税收", "几何多为实用法则"]}
+    if kind == "book_crop":
+        return {"type": "bullets", "title": "数学用在哪些地方", "bullets": [
+            "土地丈量、工程与税收",
+            "商业交换与利息计算",
+            "几何多为实用法则",
+        ]}
+    return {"type": "bullets", "title": scene["title"], "bullets": ["内容要点一", "内容要点二", "内容要点三"]}
 
 
 def main(argv: list[str] | None = None) -> int:

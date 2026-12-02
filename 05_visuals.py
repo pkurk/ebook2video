@@ -243,6 +243,25 @@ def draw_book_crop(scene: dict, project: Path) -> Image.Image:
     return image
 
 
+def draw_bullets(scene: dict) -> Image.Image:
+    image = canvas()
+    draw = ImageDraw.Draw(image)
+    header(draw, scene)
+    v = scene["visual"]
+    draw.text((110, 190), v.get("title", scene["title"]), font=font(46, True), fill=TEXT)
+    bullets = v.get("bullets", [])
+    for i, bullet in enumerate(bullets[:3]):
+        y = 300 + i * 220
+        card(draw, (120, y, W - 120, y + 180))
+        draw.rounded_rectangle((120, y, 138, y + 180), radius=8, fill=GOLD)
+        draw.text((180, y + 32), f"0{i + 1}", font=font(42, True), fill=GOLD)
+        lines = wrap(draw, bullet, font(34), 1450)
+        for j, line in enumerate(lines[:3]):
+            draw.text((290, y + 34 + j * 48), line, font=font(34), fill=TEXT)
+    footer(draw, scene)
+    return image
+
+
 def draw_summary(scene: dict) -> Image.Image:
     image = canvas()
     draw = ImageDraw.Draw(image)
@@ -288,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
             image = draw_geometry(scene)
         elif kind == "summary":
             image = draw_summary(scene)
+        elif kind == "bullets":
+            image = draw_bullets(scene)
         else:
             image = draw_book_crop(scene, project)
         out = dirs["visuals"] / f"{scene['id']}.png"
