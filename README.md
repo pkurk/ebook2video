@@ -143,6 +143,8 @@ projects/<书名>/ch02_.../output/EP02 ....mp4
 
 章节清单在 `books/古今数学思想_第一册/chapters.json`（印刷页范围 + PDF 偏移）。
 
+> 这份清单来自目录页 OCR + 人工校正：印刷页 1 对应 PDF 第 6 页，偏移为 5；`auto_book.py` 会优先使用它。
+
 先跑第 1–2 章验证：
 
 ```powershell
