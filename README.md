@@ -118,9 +118,16 @@ python auto_book.py "ebook\某本书.azw3" --voice zh-CN-YunxiNeural
 输出：
 
 ```text
-projects/<书名>/ch01_.../output/EP01 ....mp4
-projects/<书名>/ch02_.../output/EP02 ....mp4
+projects/<书名>/output/EP01 ....mp4
+projects/<书名>/output/EP02 ....mp4
 ...
+```
+
+每章的 `chXX_.../output` 仍保留一份；`run_book.py` / `auto_book.py` 会自动把成片汇总到书目录下的 `output/`，
+也可以手动汇总已有结果：
+
+```powershell
+python collect_outputs.py "projects\<书名>"
 ```
 
 ### 支持的格式
@@ -197,6 +204,7 @@ projects/古今数学思想_第一册/ch02_埃及的数学/
 | `run_pipeline.py` | 单章全流程串联 |
 | `run_book.py` | 按章批量（PDF） |
 | `auto_book.py` | 只给电子书路径，自动识别章节/格式 |
+| `collect_outputs.py` | 把各章 output 汇总到书目录统一 output |
 
 ## 当前 MVP 的边界
 

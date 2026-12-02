@@ -47,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--toc-pages", default="1-4")
     parser.add_argument("--chapter", default="")
     parser.add_argument("--book-title", default="")
+    parser.add_argument("--collect-dir", default="")
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--dpi", type=int, default=150)
     parser.add_argument("--force-ingest", action="store_true")
@@ -75,7 +76,10 @@ def main(argv: list[str] | None = None) -> int:
     run("05_visuals.py", [str(project)])
     run("06_tts.py", [str(project), "--voice", args.voice])
     run("07_render_scenes.py", [str(project)])
-    run("08_assemble.py", [str(project)])
+    assemble_args = [str(project)]
+    if args.collect_dir:
+        assemble_args += ["--collect-dir", args.collect_dir]
+    run("08_assemble.py", assemble_args)
     ec.log("\n[完成] 全流程结束")
     return 0
 

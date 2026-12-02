@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shutil
 from pathlib import Path
 
 import ebook_common as ec
@@ -33,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", default="")
     parser.add_argument("--bgm", default="", help="背景音乐（可选）")
     parser.add_argument("--no-srt", action="store_true")
+    parser.add_argument("--collect-dir", default="", help="把成片再复制到该书统一的 output 目录")
     parser.add_argument("--ffmpeg", default="")
     args = parser.parse_args(argv)
 
@@ -93,6 +95,12 @@ def main(argv: list[str] | None = None) -> int:
     if proc.returncode != 0:
         raise RuntimeError(f"成片输出失败：{(proc.stderr or '')[-400:]}")
     ec.log(f"[成片] {output}｜{ec.probe_duration(ffmpeg, output) / 60:.1f} 分钟")
+    if args.collect_dir:
+        collect = Path(args.collect_dir).expanduser()
+        collect.mkdir(parents=True, exist_ok=True)
+        target = collect / output.name
+        shutil.copy2(output, target)
+        ec.log(f"[汇总] 已复制到：{target}")
     ec.log(f"[字幕] {srt}")
     return 0
 

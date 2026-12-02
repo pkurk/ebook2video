@@ -352,7 +352,8 @@ def render_text_pages(project: Path, chapter_title: str, text: str, book_title: 
     return pages
 
 
-def run_epub_chapter(project: Path, chapter: dict, voice: str, book_title: str) -> None:
+def run_epub_chapter(project: Path, chapter: dict, voice: str, book_title: str,
+                     collect_dir: Path | None = None) -> None:
     render_text_pages(project, chapter["title"], chapter["text"], book_title)
     run("02_outline.py", [str(project), "--chapter", chapter["title"], "--chapter-number", "1"])
     run("03_script.py", [str(project)])
@@ -360,7 +361,10 @@ def run_epub_chapter(project: Path, chapter: dict, voice: str, book_title: str) 
     run("05_visuals.py", [str(project)])
     run("06_tts.py", [str(project), "--voice", voice])
     run("07_render_scenes.py", [str(project)])
-    run("08_assemble.py", [str(project)])
+    assemble_args = [str(project)]
+    if collect_dir is not None:
+        assemble_args += ["--collect-dir", str(collect_dir)]
+    run("08_assemble.py", assemble_args)
 
 
 # ---------------- main ----------------
@@ -460,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
                 ec.log(f"[跳过] 第 {chapter['number']} 章已存在")
                 continue
             ec.log(f"\n########## EPUB 第 {chapter['number']} 章：{chapter['title']} ##########")
-            run_epub_chapter(project, chapter, args.voice, epub_book_title(ebook))
+            run_epub_chapter(project, chapter, args.voice, epub_book_title(ebook),
+                             root / "output")
         return 0
 
     ec.eprint(f"[错误] 暂不支持格式：{suffix}（支持 PDF / EPUB / AZW3 / MOBI）")

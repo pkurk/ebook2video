@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         run("05_visuals.py", [str(project)])
         run("06_tts.py", [str(project), "--voice", args.voice])
         run("07_render_scenes.py", [str(project)])
-        run("08_assemble.py", [str(project)])
+        run("08_assemble.py", [str(project), "--collect-dir", str(root / "output")])
         ec.log(f"[完成] 第 {number} 章：{project / 'output'}")
 
     ec.log("\n[全部完成]")
