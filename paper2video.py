@@ -144,6 +144,20 @@ def canvas():
 
 
 def wrap(draw, text, fnt, width):
+    text = str(text).replace("\r", " ").replace("\n", " ")
+    chinese = len(re.findall(r"[\u4e00-\u9fff]", text))
+    if " " in text.strip() and chinese < len(text) * 0.2:
+        lines, current = [], ""
+        for word in text.split():
+            trial = (current + " " + word).strip()
+            if not current or draw.textlength(trial, font=fnt) <= width:
+                current = trial
+            else:
+                lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+        return lines
     lines, current = [], ""
     for ch in text:
         if draw.textlength(current + ch, font=fnt) <= width:
@@ -175,14 +189,21 @@ def footer(draw, scene):
 def draw_title(scene):
     image = canvas()
     draw = ImageDraw.Draw(image)
-    draw.text((120, 150), "论文精读 · 2017", font=font(30), fill=MUTED)
-    draw.text((120, 250), scene["title"], font=font(96, True), fill=TEXT)
-    draw.line([(124, 410), (900, 410)], fill=GOLD, width=6)
-    draw.text((120, 470), scene["subtitle"], font=font(44), fill=GOLD)
-    draw.text((120, 570), scene["meta"], font=font(28), fill=MUTED)
-    lines = wrap(draw, scene["narration"], font(28), W - 240)
+    draw.text((120, 130), scene.get("kicker", PAPER_HEADER), font=font(30), fill=MUTED)
+    title = scene["title"]
+    size = 88 if len(title) <= 28 else (64 if len(title) <= 60 else 52)
+    title_font = font(size, True)
+    title_lines = wrap(draw, title, title_font, W - 240)[:3]
+    y = 220
+    for line in title_lines:
+        draw.text((120, y), line, font=title_font, fill=TEXT)
+        y += size + 12
+    draw.line([(124, y + 20), (900, y + 20)], fill=GOLD, width=6)
+    draw.text((120, y + 70), scene["subtitle"], font=font(42), fill=GOLD)
+    draw.text((120, y + 160), scene["meta"], font=font(27), fill=MUTED)
+    lines = wrap(draw, scene["narration"], font(27), W - 240)
     for i, line in enumerate(lines[:4]):
-        draw.text((120, 690 + i * 40), line, font=font(28), fill=MUTED)
+        draw.text((120, y + 280 + i * 38), line, font=font(27), fill=MUTED)
     footer(draw, scene)
     return image
 
@@ -303,7 +324,11 @@ def draw_results(scene):
         y = 280 + i * 130
         draw.text((110, y), bar["label"], font=font(26), fill=TEXT)
         width = int((bar["value"] / maxv) * 1100)
-        draw.rounded_rectangle((110, y + 42, 110 + width, y + 92), radius=8, fill=bar["color"])
+        color = bar["color"]
+        if isinstance(color, str):
+            color = color.lstrip("#")
+            color = tuple(int(color[i:i + 2], 16) for i in (0, 2, 4))
+        draw.rounded_rectangle((110, y + 42, 110 + width, y + 92), radius=8, fill=color)
         draw.text((120 + width, y + 48), f"{bar['value']:.1f}", font=font(26, True), fill=TEXT)
     draw.text((110, 860), "BLEU 分数：越高越好；金色为 Transformer", font=font(24), fill=MUTED)
     footer(draw, scene)
@@ -341,6 +366,23 @@ def draw_pipeline(scene):
             draw.text((x + 36, 480 + j * 44), line, font=font(30), fill=TEXT)
         if i < len(steps) - 1:
             draw.text((x + width + 12, 510), "→", font=font(54, True), fill=BLUE)
+    footer(draw, scene)
+    return image
+
+
+def draw_bullets(scene):
+    image = canvas()
+    draw = ImageDraw.Draw(image)
+    header(draw, scene)
+    bullets = scene.get("bullets") or []
+    for i, bullet in enumerate(bullets[:3]):
+        y = 290 + i * 210
+        card(draw, (120, y, W - 120, y + 170))
+        draw.rounded_rectangle((120, y, 138, y + 170), radius=8, fill=GOLD)
+        draw.text((180, y + 28), f"0{i + 1}", font=font(42, True), fill=GOLD)
+        lines = wrap(draw, bullet, font(33), 1450)
+        for j, line in enumerate(lines[:3]):
+            draw.text((290, y + 32 + j * 46), line, font=font(33), fill=TEXT)
     footer(draw, scene)
     return image
 
@@ -386,10 +428,126 @@ DRAWERS = {
     "multihead": draw_multihead, "training": draw_training,
     "results": draw_results, "ablation": draw_ablation,
     "pipeline": draw_pipeline, "timeline": draw_timeline, "summary": draw_summary,
+    "bullets": draw_bullets,
 }
 
 
-def load_profile(pdf: Path) -> dict:
+def _llm(prompt: str, base: str, model: str, timeout: int = 600) -> str:
+    import json as _json
+    import urllib.request
+
+    req = urllib.request.Request(
+        base.rstrip("/") + "/api/chat",
+        data=_json.dumps({
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
+            "options": {"temperature": 0.3, "num_predict": 500},
+        }).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    data = _json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8"))
+    text = (data.get("message") or {}).get("content", "").strip()
+    text = text.replace("\r", " ").replace("\n", " ")
+    text = re.sub(r"^(好的|当然|以下是|这段|在本段)[^。！？]{0,40}[：:]\s*", "", text)
+    text = re.sub(r"章节主题是[^。！？]{0,40}[。！？]\s*", "", text)
+    # 截到约 260 字，尽量停在句末
+    if len(text) > 260:
+        cut = text[:260]
+        pos = max(cut.rfind("。"), cut.rfind("！"), cut.rfind("？"))
+        text = cut[:pos + 1] if pos > 120 else cut.rstrip("，,；;") + "。"
+    return text
+
+
+def _paper_text(pdf: Path) -> tuple[str, str, str]:
+    import pymupdf
+
+    doc = pymupdf.open(pdf)
+    pages = [page.get_text("text") for page in doc]
+    doc.close()
+    full = "\n".join(pages)
+    first = pages[0] if pages else ""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in first.splitlines() if line.strip()]
+    title_lines = []
+    for line in lines[:8]:
+        if line.lower() in ("abstract",) or "@" in line or "deepseek-ai" in line.lower():
+            break
+        title_lines.append(line)
+    title = " ".join(title_lines[:3]) or pdf.stem
+    abstract = ""
+    match = re.search(r"Abstract\s*(.*?)(?:\n\s*(?:1\.?\s*)?Introduction|$)", full, re.S | re.I)
+    if match:
+        abstract = re.sub(r"\s+", " ", match.group(1))[:3500]
+    return title, abstract, full
+
+
+def _slice(text: str, keyword: str, size: int = 2600) -> str:
+    lower = text.lower()
+    pos = lower.find(keyword.lower(), 4000)
+    if pos < 0:
+        pos = lower.rfind(keyword.lower())
+    if pos < 0:
+        return ""
+    return re.sub(r"\s+", " ", text[pos:pos + size])
+
+
+def _bullets(text: str, fallback: str) -> list[str]:
+    parts = [p.strip(" ，,；;") for p in re.split(r"(?<=[。！？])", text) if len(p.strip()) > 8]
+    out = [p[:38] + ("…" if len(p) > 38 else "") for p in parts[:3]]
+    if len(out) < 2:
+        out = [fallback, "论文内容要点", "方法与结果分析"]
+    return out
+
+
+def _generate_profile(pdf: Path, base: str, model: str) -> dict:
+    title, abstract, full = _paper_text(pdf)
+    if not abstract:
+        abstract = _slice(full, title, 2500)
+    sections = [
+        ("S02", "研究背景：问题从哪里来", _slice(full, "Introduction", 3000)),
+        ("S03", "核心方法与主要创新", _slice(full, "Architecture", 3200) or _slice(full, "Method", 3000)),
+        ("S04", "训练数据与工程实现", _slice(full, "Training", 3000) or _slice(full, "Pre-Training", 3000)),
+        ("S05", "实验设置与主要结果", _slice(full, "Experiments", 3000) or _slice(full, "Evaluation", 3000)),
+        ("S06", "影响、局限与结论", _slice(full, "Conclusion", 3000)),
+    ]
+    scenes = []
+    intro = _llm(
+        "你是严谨的中文论文讲解作者。根据以下标题和摘要，写一段 150 字左右的开场白，"
+        "讲清论文做了什么、为什么重要，不要编造数字，只输出正文。\n\n标题：" + title + "\n摘要：" + abstract,
+        base, model,
+    ) or title
+    scenes.append({
+        "id": "S01", "type": "title", "title": title,
+        "subtitle": "论文中文精读", "meta": "论文讲解 · 自动生成",
+        "narration": intro, "pages": "1",
+    })
+    for sid, heading, chunk in sections:
+        if not chunk:
+            continue
+        text = _llm(
+            "你是严谨的中文论文讲解作者。根据以下论文片段，写一段 180-220 字的中文讲解旁白。"
+            "要求：只基于原文，保留关键数字和术语，不编造；口语化；只输出正文。\n\n"
+            f"章节主题：{heading}\n论文片段：{chunk[:2600]}",
+            base, model,
+        )
+        if len(text) < 20:
+            continue
+        scenes.append({
+            "id": sid, "type": "bullets", "title": heading,
+            "bullets": _bullets(text, heading), "narration": text,
+            "pages": "自动提取",
+        })
+    conclusion = scenes[-1]["narration"] if scenes else intro
+    scenes.append({
+        "id": "S07", "type": "summary", "title": "结论：这篇论文留下了什么",
+        "bullets": _bullets(conclusion, "论文贡献"), "narration": conclusion,
+        "pages": "自动提取",
+    })
+    short = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "_", title)[:30] or pdf.stem
+    return {"header": f"论文精读 · {short}", "output_name": f"{short}_中文精读", "scenes": scenes}
+
+
+def load_profile(pdf: Path, base: str = "", model: str = "", use_llm: bool = True) -> dict:
     profile = ec.ROOT / "papers" / pdf.stem / "profile.json"
     if profile.exists():
         data = ec.load_json(profile)
@@ -413,6 +571,13 @@ def load_profile(pdf: Path) -> dict:
     if pdf.stem.startswith("1706.03762") or "Attention Is All You Need" in pdf.name or "Attention Is All You Need" in first_text:
         return {"header": "论文精读 · Attention Is All You Need",
                 "output_name": "Attention_Is_All_You_Need_中文精读", "scenes": SCENES}
+    if use_llm and base and model:
+        ec.log("[论文] 未找到 profile，使用本地 LLM 自动生成讲解结构…")
+        profile = _generate_profile(pdf, base, model)
+        out = ec.ROOT / "papers" / pdf.stem / "profile.json"
+        ec.save_json(out, profile)
+        ec.log(f"[论文] 已生成：{out}")
+        return profile
     return {}
 
 
@@ -429,6 +594,9 @@ def main(argv=None):
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--llm-base", default="http://127.0.0.1:11434")
+    parser.add_argument("--llm-model", default="qwen2.5-3b-local:latest")
+    parser.add_argument("--no-llm", action="store_true")
     args = parser.parse_args(argv)
 
     pdf = Path(args.pdf).expanduser()
@@ -447,7 +615,7 @@ def main(argv=None):
     shutil.copy2(pdf, project / "source" / pdf.name)
     ffmpeg = ec.find_ffmpeg()
 
-    profile = load_profile(pdf)
+    profile = load_profile(pdf, args.llm_base, args.llm_model, not args.no_llm)
     if not profile:
         ec.eprint(f"[错误] 没有找到这篇论文的讲解 profile：{pdf.stem}")
         ec.eprint("可在 papers/<论文文件名>/profile.json 中添加场景，或接入 LLM 自动生成。")

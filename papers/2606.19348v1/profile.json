@@ -1,0 +1,117 @@
+{
+  "header": "论文精读 · DeepSeek-V4",
+  "output_name": "DeepSeek-V4_中文精读",
+  "scenes": [
+    {
+      "id": "S01",
+      "type": "title",
+      "title": "DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence",
+      "subtitle": "百万上下文，如何把效率做上去",
+      "meta": "DeepSeek-AI · 2026 · Technical Report",
+      "narration": "DeepSeek-V4 是一份面向百万级上下文的技术报告。它要解决的核心问题是：上下文越长，标准注意力的计算和显存开销就按平方增长，模型很难真正把一百万 token 用起来。这篇报告给出了两个模型、三项架构升级，以及一套完整的训练与后训练方案。",
+      "pages": "1"
+    },
+    {
+      "id": "S02",
+      "type": "cards",
+      "title": "背景：长上下文的三重瓶颈",
+      "cards": [
+        {"head": "计算", "body": "标准注意力随序列长度平方增长，长上下文成本急剧上升。"},
+        {"head": "显存", "body": "KV cache 随上下文线性增长，百万 token 难以承载。"},
+        {"head": "任务", "body": "长程智能体、跨文档分析需要真正可用的超长上下文。"}
+      ],
+      "narration": "长上下文不是把窗口调大就行。第一是计算：标准注意力的复杂度随长度平方增长；第二是显存：KV cache 随上下文线性膨胀；第三是任务：智能体工作流、跨文档分析，需要模型在很长的时间里保持信息。DeepSeek-V4 的目标，是让百万 token 从“能放进去”变成“真的用得起”。",
+      "pages": "1-5"
+    },
+    {
+      "id": "S03",
+      "type": "training",
+      "title": "模型家族：Pro 与 Flash 两条线",
+      "cards": [
+        {"head": "V4-Pro", "body": "1.6T 总参数，49B 激活参数。"},
+        {"head": "V4-Flash", "body": "284B 总参数，13B 激活参数。"},
+        {"head": "上下文", "body": "两者都支持 100 万 token。"},
+        {"head": "架构", "body": "MoE + 混合注意力 + MTP。"}
+      ],
+      "narration": "V4 系列有两个型号。Pro 是旗舰，1.6 万亿总参数，推理时激活 490 亿；Flash 更轻，2840 亿总参数，激活 130 亿。两者都支持一百万 token 的上下文。它们都采用混合专家结构，并保留多 token 预测。一个追求能力上限，一个追求效率，覆盖不同的部署场景。",
+      "pages": "1, 6"
+    },
+    {
+      "id": "S04",
+      "type": "pipeline",
+      "title": "架构升级：CSA、HCA、mHC 与 Muon",
+      "steps": [
+        {"head": "CSA", "body": "压缩稀疏注意力：先压缩 KV，再做稀疏选择。"},
+        {"head": "HCA", "body": "重压缩注意力：更激进地压缩，保持稠密计算。"},
+        {"head": "mHC + Muon", "body": "约束超连接稳定残差；Muon 加速收敛。"}
+      ],
+      "narration": "架构上有三项关键升级。第一是混合注意力：CSA 先压缩 KV，再做稀疏选择；HCA 压缩得更狠，但保持稠密计算。两者组合，在不同长度下取长补短。第二是 mHC，把残差连接约束到双随机矩阵的流形上，提升深层堆叠的数值稳定性。第三是 Muon 优化器，让训练收敛更快、更稳。",
+      "pages": "6-12"
+    },
+    {
+      "id": "S05",
+      "type": "results",
+      "title": "效率：100 万 token 下只剩零头",
+      "bars": [
+        {"label": "V3.2 · 单 token FLOPs", "value": 100, "color": "#aab2bc"},
+        {"label": "V4-Pro · 单 token FLOPs", "value": 27, "color": "#e8b45a"},
+        {"label": "V3.2 · KV cache", "value": 100, "color": "#aab2bc"},
+        {"label": "V4-Pro · KV cache", "value": 10, "color": "#e8b45a"}
+      ],
+      "narration": "效率是这篇报告最硬的结果。在 100 万 token 的设置下，V4-Pro 的单 token 推理 FLOPs 只有 V3.2 的 27%，KV cache 只有 10%。Flash 更激进，分别降到 10% 和 7%。这意味着同样一张卡，可以支撑更长的上下文，或者服务更多并发。百万上下文从演示，变成了可以日常运行的能力。",
+      "pages": "1, 5"
+    },
+    {
+      "id": "S06",
+      "type": "ablation",
+      "title": "能力：Pro-Max 在核心任务上全面领先",
+      "rows": [
+        {"name": "知识问答", "result": "SimpleQA 57.9", "note": "Pro-Max 最高推理强度"},
+        {"name": "高难推理", "result": "HLE 46.2 / Apex 45.3", "note": "接近人类专家水平"},
+        {"name": "代码与工程", "result": "Codeforces 75.6 / SWE 37.7", "note": "真实工程任务"},
+        {"name": "智能体", "result": "Terminal 40.0 / Toolathlon 39.8", "note": "长程工具使用"}
+      ],
+      "narration": "能力方面，V4-Pro-Max 是最高推理强度模式。报告给出的核心基准里，SimpleQA 达到 57.9，HLE 46.2，Apex Shortlist 45.3；代码侧 Codeforces 75.6，SWE Verified 37.7；智能体侧 Terminal Bench 40.0，Toolathlon 39.8。这些数字说明，它在知识、推理、代码和长程工具使用上，都进入了开放模型的第一梯队。",
+      "pages": "1, 30-45"
+    },
+    {
+      "id": "S07",
+      "type": "cards",
+      "title": "训练：32T token 与完整后训练",
+      "cards": [
+        {"head": "预训练", "body": "超过 32T 多样高质量 token。"},
+        {"head": "精度", "body": "路由专家使用 FP4，降低显存与带宽。"},
+        {"head": "后训练", "body": " specialist 训练 + 统一能力整合。"},
+        {"head": "推理模式", "body": "Pro-Max 提供最高推理强度。"}
+      ],
+      "narration": "训练侧，两个模型都在超过 32 万亿 token 上预训练，数据覆盖多语言、代码、数学和长文档。为了把大模型压进可部署的成本，路由专家采用 FP4 精度。预训练之后是一套完整的后训练流程：先训练专项能力，再整合成统一模型，并提供不同推理强度。V4-Pro-Max 就是其中最高的推理档位。",
+      "pages": "20-32"
+    },
+    {
+      "id": "S08",
+      "type": "timeline",
+      "title": "意义：长上下文进入可日常使用阶段",
+      "events": [
+        {"year": "V3", "text": "MoE 与 MLA"},
+        {"year": "V3.2", "text": "长上下文优化"},
+        {"year": "V4", "text": "百万 token 高效推理"},
+        {"year": "下一步", "text": "长程智能体与测试时扩展"}
+      ],
+      "narration": "从 V3 到 V3.2，再到 V4，路线很清晰：先把 MoE 和注意力效率做好，再把长上下文成本打下来。V4 的意义不只是参数更大，而是让百万 token 的推理成本进入可接受范围。这会直接推动长程智能体、跨文档分析和测试时扩展，让模型可以在更长的任务里持续工作。",
+      "pages": "1, 45-50"
+    },
+    {
+      "id": "S09",
+      "type": "summary",
+      "title": "结论：把“长”变成真正可用的能力",
+      "bullets": [
+        "两个型号：Pro 1.6T / Flash 284B",
+        "百万 token，FLOPs 27%、KV 10%",
+        "CSA/HCA、mHC、Muon 三项升级",
+        "能力与效率同时推进"
+      ],
+      "narration": "最后总结。DeepSeek-V4 用 Pro 和 Flash 两个型号覆盖能力与效率；用 CSA、HCA、mHC 和 Muon 把百万上下文的成本压下来；再用 32T token 的预训练和完整后训练把能力拉满。它最重要的信号是：长上下文不再只是参数表上的数字，而是可以支撑真实长程任务的工程能力。",
+      "pages": "50-54"
+    }
+  ]
+}

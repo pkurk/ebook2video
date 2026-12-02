@@ -231,6 +231,7 @@ projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4
 | --- | --- | --- |
 | 1706.03762v7 Attention Is All You Need | `papers/1706.03762v7/` | `projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4` |
 | 2203.02155v1 InstructGPT | `papers/2203.02155v1/profile.json` | `projects/paper_InstructGPT/output/InstructGPT_中文精读.mp4` |
+| 2606.19348v1 DeepSeek-V4 | `papers/2606.19348v1/profile.json` | `projects/deepseekv4/output/DeepSeek-V4_中文精读.mp4` |
 
 InstructGPT 示例：
 
@@ -242,7 +243,21 @@ python paper2video.py `
 
 ![InstructGPT 三阶段](docs/sample_paper_rlhf.png)
 
-`paper2video.py` 会按 PDF 文件名优先加载 `papers/<文件名>/profile.json`；找不到时回退到内置的 Attention 版本。
+`paper2video.py` 会按 PDF 文件名优先加载 `papers/<文件名>/profile.json`；找不到时：
+
+1. 先按论文首页标题识别；
+2. 仍找不到，用本地 Ollama（`qwen2.5-3b-local`）自动生成讲解 profile，并缓存到 `papers/<文件名>/profile.json`；
+3. 本地 LLM 不可用时，加 `--no-llm` 会直接报错并提示补 profile。
+
+DeepSeek-V4 示例：
+
+```powershell
+python paper2video.py `
+  --pdf "paper\2606.19348v1.pdf" `
+  --project "projects\deepseekv4"
+```
+
+![DeepSeek-V4 架构升级](docs/sample_paper_deepseekv4.png)
 
 换成其他论文时，可以：
 
