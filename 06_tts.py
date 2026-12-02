@@ -27,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--ffmpeg", default="")
     args = parser.parse_args(argv)
 
@@ -40,15 +41,38 @@ def main(argv: list[str] | None = None) -> int:
         seg_id = scene["id"]
         wav = dirs["audio"] / f"{seg_id}.wav"
         mp3 = dirs["audio"] / f"{seg_id}.mp3"
-        if wav.exists() and wav.stat().st_size > 1024 and not args.force:
+        text = (scene.get("narration") or "").strip()
+        if not text:
+            ec.log(f"[跳过] {seg_id} 旁白为空，生成静音占位")
+            ec.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "anullsrc=r=48000:cl=mono", "-t", "1.5",
+                    "-c:a", "pcm_s16le", str(wav)])
+            duration = ec.probe_duration(ffmpeg, wav)
+        elif wav.exists() and wav.stat().st_size > 4096 and not args.force:
             duration = ec.probe_duration(ffmpeg, wav)
         else:
-            asyncio.run(synth(scene["narration"], args.voice, args.rate, mp3))
-            proc = ec.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                           "-i", str(mp3), "-ar", "48000", "-ac", "1",
-                           "-c:a", "pcm_s16le", str(wav)])
-            if proc.returncode != 0 or not wav.exists():
-                raise RuntimeError(f"TTS 转 wav 失败 {seg_id}: {(proc.stderr or '')[-300:]}")
+            ok = False
+            for attempt in range(1, args.retries + 1):
+                try:
+                    asyncio.run(synth(text, args.voice, args.rate, mp3))
+                    if not mp3.exists() or mp3.stat().st_size < 2048:
+                        raise RuntimeError("返回的 mp3 为空或过小")
+                    proc = ec.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                                   "-i", str(mp3), "-ar", "48000", "-ac", "1",
+                                   "-c:a", "pcm_s16le", str(wav)])
+                    if proc.returncode == 0 and wav.exists() and wav.stat().st_size > 4096:
+                        ok = True
+                        break
+                    raise RuntimeError((proc.stderr or "wav 为空")[-200:])
+                except Exception as exc:  # noqa: BLE001
+                    ec.log(f"[重试] {seg_id} 第 {attempt} 次失败：{exc}")
+                    mp3.unlink(missing_ok=True)
+                    wav.unlink(missing_ok=True)
+            if not ok:
+                ec.log(f"[警告] {seg_id} TTS 多次失败，生成静音占位")
+                ec.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+                        "-i", "anullsrc=r=48000:cl=mono", "-t",
+                        f"{max(1.5, len(text) / 4.2):.2f}", "-c:a", "pcm_s16le", str(wav)])
             duration = ec.probe_duration(ffmpeg, wav)
         timing.append({
             "id": seg_id,

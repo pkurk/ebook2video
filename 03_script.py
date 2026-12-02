@@ -26,9 +26,13 @@ def clean_text(text: str) -> str:
 def page_paragraphs(project: Path, page: dict, skip_titles: set[str],
                     section_number: int, first_page: bool) -> list[str]:
     raw = (project / page["text"]).read_text(encoding="utf-8")
+    raw_lines = raw.splitlines()
+    has_heading = first_page and any(
+        re.match(rf"^{section_number}\s*[。.、]\s*", line.strip()) for line in raw_lines
+    )
     lines = []
-    started = not first_page
-    for line in raw.splitlines():
+    started = (not first_page) or (not has_heading)
+    for line in raw_lines:
         text = clean_text(line.strip())
         if not text:
             continue
@@ -89,7 +93,10 @@ def main(argv: list[str] | None = None) -> int:
                     project, page, skip_titles, section["number"],
                     printed == section["start_page"],
                 ))
-        body = pick_sentences(paragraphs, args.limit_chars)
+        body = pick_sentences(paragraphs, args.limit_chars).strip()
+        if not body:
+            ec.log(f"[跳过] 第 {section['number']} 节没有可用正文：{section['title']}")
+            continue
         chapter = outline["chapter"]
         label_match = re.match(r"^(第\s*[0-9一二三四五六七八九十百零]+\s*[章章])", chapter)
         chapter_label = label_match.group(1) if label_match else chapter
@@ -112,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
             "chars": len(narration),
         })
 
+    if not scenes:
+        raise SystemExit("没有可用的讲解正文（OCR/EPUB 文本为空）")
     script = {
         "book": outline["book"],
         "chapter": outline["chapter"],
