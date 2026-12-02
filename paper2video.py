@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 import ebook_common as ec
 
 W, H = 1920, 1080
+PAPER_HEADER = "论文精读 · Attention Is All You Need"
 BG1, BG2 = (12, 18, 26), (24, 32, 42)
 TEXT, MUTED, GOLD, BLUE, LINE = (242, 237, 227), (170, 178, 188), (232, 180, 90), (96, 165, 250), (70, 82, 96)
 CARD = (28, 38, 50)
@@ -160,7 +161,7 @@ def card(draw, box, radius=18):
 
 
 def header(draw, scene):
-    draw.text((80, 42), "论文精读 · Attention Is All You Need", font=font(24), fill=MUTED)
+    draw.text((80, 42), PAPER_HEADER, font=font(24), fill=MUTED)
     draw.text((80, 78), scene["title"], font=font(34, True), fill=TEXT)
     draw.line([(80, 132), (W - 80, 132)], fill=LINE, width=2)
     draw.text((W - 240, 44), scene["id"], font=font(24), fill=GOLD)
@@ -324,6 +325,26 @@ def draw_ablation(scene):
     return image
 
 
+def draw_pipeline(scene):
+    image = canvas()
+    draw = ImageDraw.Draw(image)
+    header(draw, scene)
+    steps = scene["steps"]
+    width = 500
+    gap = (W - 200 - width * 3) // 2
+    for i, step in enumerate(steps):
+        x = 100 + i * (width + gap)
+        card(draw, (x, 330, x + width, 760))
+        draw.text((x + 36, 380), step["head"], font=font(42, True), fill=GOLD)
+        lines = wrap(draw, step["body"], font(30), width - 72)
+        for j, line in enumerate(lines[:5]):
+            draw.text((x + 36, 480 + j * 44), line, font=font(30), fill=TEXT)
+        if i < len(steps) - 1:
+            draw.text((x + width + 12, 510), "→", font=font(54, True), fill=BLUE)
+    footer(draw, scene)
+    return image
+
+
 def draw_timeline(scene):
     image = canvas()
     draw = ImageDraw.Draw(image)
@@ -364,8 +385,20 @@ DRAWERS = {
     "architecture": draw_architecture, "attention": draw_attention,
     "multihead": draw_multihead, "training": draw_training,
     "results": draw_results, "ablation": draw_ablation,
-    "timeline": draw_timeline, "summary": draw_summary,
+    "pipeline": draw_pipeline, "timeline": draw_timeline, "summary": draw_summary,
 }
+
+
+def load_profile(pdf: Path) -> dict:
+    profile = ec.ROOT / "papers" / pdf.stem / "profile.json"
+    if profile.exists():
+        data = ec.load_json(profile)
+        data.setdefault("header", "论文精读")
+        return data
+    if pdf.stem.startswith("1706.03762") or "Attention Is All You Need" in pdf.name:
+        return {"header": "论文精读 · Attention Is All You Need",
+                "output_name": "Attention_Is_All_You_Need_中文精读", "scenes": SCENES}
+    return {}
 
 
 async def synth(text, voice, rate, mp3):
@@ -376,7 +409,7 @@ async def synth(text, voice, rate, mp3):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="论文 → 中文讲解视频")
     parser.add_argument("--pdf", default=r"paper\1706.03762v7.pdf")
-    parser.add_argument("--project", default=r"projects\paper_Attention")
+    parser.add_argument("--project", default="")
     parser.add_argument("--voice", default="zh-CN-YunxiNeural")
     parser.add_argument("--rate", default="+0%")
     parser.add_argument("--force", action="store_true")
@@ -392,12 +425,21 @@ def main(argv=None):
     project = Path(args.project).expanduser()
     if not project.is_absolute():
         project = ec.ROOT / project
+    if not args.project:
+        project = ec.ROOT / "projects" / f"paper_{pdf.stem}"
     dirs = ec.project_dirs(project)
     (project / "source").mkdir(exist_ok=True)
     shutil.copy2(pdf, project / "source" / pdf.name)
     ffmpeg = ec.find_ffmpeg()
 
-    scenes = SCENES[: args.limit] if args.limit else SCENES
+    profile = load_profile(pdf)
+    if not profile:
+        ec.eprint(f"[错误] 没有找到这篇论文的讲解 profile：{pdf.stem}")
+        ec.eprint("可在 papers/<论文文件名>/profile.json 中添加场景，或接入 LLM 自动生成。")
+        return 2
+    global PAPER_HEADER
+    PAPER_HEADER = profile.get("header", "论文精读")
+    scenes = profile["scenes"][: args.limit] if args.limit else profile["scenes"]
     timing = []
     cursor = 0.0
     for scene in scenes:
@@ -438,7 +480,9 @@ def main(argv=None):
                    "-i", str(list_file), "-c", "copy", str(silent)])
     if proc.returncode != 0:
         raise SystemExit(f"拼接失败：{(proc.stderr or '')[-300:]}")
-    srt = dirs["work"] / "attention.srt"
+    output_name = str(profile.get("output_name") or "论文中文精读")
+    output_name = re.sub(r'[\\/:*?"<>|]', "_", output_name)
+    srt = dirs["work"] / f"{output_name}.srt"
     items = []
     for item in timing:
         chunks = [c for c in re.split(r"(?<=[。！？；，])", item["text"]) if c]
@@ -450,7 +494,7 @@ def main(argv=None):
                           "end": item["start"] + local + share, "text": chunk})
             local += share
     ec.write_srt(items, srt)
-    output = dirs["output"] / "Attention_Is_All_You_Need_中文精读.mp4"
+    output = dirs["output"] / f"{output_name}.mp4"
     proc = ec.run([ffmpeg, "-y", "-loglevel", "error", "-i", str(silent), "-i", str(srt),
                    "-map", "0:v:0", "-map", "0:a:0", "-map", "1:s:0",
                    "-c:v", "copy", "-c:a", "copy", "-c:s", "mov_text",

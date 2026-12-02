@@ -225,7 +225,31 @@ projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4
 
 ![论文结果图](docs/sample_paper_results.png)
 
-当前 `paper2video.py` 内置了这篇论文的结构化脚本；换成其他论文时，需要替换 `SCENES` 或后续接入 LLM 自动生成讲解结构。
+### 已内置的两篇论文
+
+| 论文 | profile | 成片 |
+| --- | --- | --- |
+| 1706.03762v7 Attention Is All You Need | `papers/1706.03762v7/` | `projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4` |
+| 2203.02155v1 InstructGPT | `papers/2203.02155v1/profile.json` | `projects/paper_InstructGPT/output/InstructGPT_中文精读.mp4` |
+
+InstructGPT 示例：
+
+```powershell
+python paper2video.py `
+  --pdf "paper\2203.02155v1.pdf" `
+  --project "projects\paper_InstructGPT"
+```
+
+![InstructGPT 三阶段](docs/sample_paper_rlhf.png)
+
+`paper2video.py` 会按 PDF 文件名优先加载 `papers/<文件名>/profile.json`；找不到时回退到内置的 Attention 版本。
+
+换成其他论文时，可以：
+
+1. 新建 `papers/<文件名>/profile.json`，写场景、旁白、视觉类型；
+2. 或后续接入 LLM，从 PDF 自动生成讲解结构。
+
+目前**还不是任意论文全自动**：论文讲解需要保证数字、方法、结论准确，所以采用“内容 profile + 脚本绘制图示”的方式。
 
 ## 脚本说明
 
