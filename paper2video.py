@@ -628,9 +628,12 @@ def main(argv=None):
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--llm-provider", choices=["ollama", "volcano"], default="ollama",
                         help="ollama=本地；volcano=火山方舟 OpenAI 兼容接口")
-    parser.add_argument("--llm-base", default="", help="默认：ollama=127.0.0.1:11434；volcano=ark.cn-beijing.volces.com/api/v3")
-    parser.add_argument("--llm-model", default="", help="模型 ID 或方舟推理接入点 ep-...")
-    parser.add_argument("--llm-api-key", default="", help="方舟 API Key；也可用环境变量 ARK_API_KEY")
+    parser.add_argument("--llm-base", "--api-base", dest="llm_base", default="",
+                        help="默认：ollama=127.0.0.1:11434；volcano=ark.cn-beijing.volces.com/api/v3")
+    parser.add_argument("--llm-model", "--api-model", dest="llm_model", default="",
+                        help="模型 ID 或方舟推理接入点 ep-...")
+    parser.add_argument("--llm-api-key", "--api-key", dest="llm_api_key", default="",
+                        help="方舟 API Key；也可用环境变量 ARK_API_KEY")
     parser.add_argument("--no-llm", action="store_true")
     args = parser.parse_args(argv)
 

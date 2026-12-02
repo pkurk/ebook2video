@@ -246,11 +246,18 @@ python paper2video.py `
 | 参数 | 环境变量 | 说明 |
 | --- | --- | --- |
 | `--llm-provider volcano` | — | 使用火山方舟 |
-| `--llm-api-key` | `ARK_API_KEY` 或 `VOLC_ARK_API_KEY` | 方舟 API Key |
-| `--llm-model` | `ARK_MODEL` 或 `VOLC_ARK_MODEL` | 模型 ID 或推理接入点 `ep-...` |
-| `--llm-base` | `ARK_BASE_URL` | 默认 `https://ark.cn-beijing.volces.com/api/v3` |
+| `--llm-api-key` / `--api-key` | `ARK_API_KEY` 或 `VOLC_ARK_API_KEY` | 方舟 API Key |
+| `--llm-model` / `--api-model` | `ARK_MODEL` 或 `VOLC_ARK_MODEL` | 模型 ID 或推理接入点 `ep-...` |
+| `--llm-base` / `--api-base` | `ARK_BASE_URL` | 默认 `https://ark.cn-beijing.volces.com/api/v3` |
 
-API Key 在火山方舟控制台的 [API Key 页面](https://console.volcengine.com/ark/region:cn-beijing/apikey) 创建；模型 ID/接入点从“模型广场/推理接入点”复制。
+API Key 在火山方舟控制台的 [API Key 页面](https://console.volcengine.com/ark/region:cn-beijing/apikey) 创建。
+
+`--api-model` 不是 API Key 页面里的东西，有两个来源：
+
+1. **推理接入点 ID（推荐）**：控制台左侧「在线推理」→「自定义推理接入点」→ 创建接入点 → 复制 `ep-...`；
+2. **模型 ID**：控制台「模型广场」→ 选择模型 → 详情/API 示例里复制 `doubao-...` 形式的 Model ID。
+
+参考：[在线推理](https://docs.volcengine.com/docs/ark/online-inference-standard?lang=zh)、[模型列表](https://docs.volcengine.com/docs/ark/model-list?lang=zh)。使用前要确认对应模型已开通/有权限。
 
 注意：
 
