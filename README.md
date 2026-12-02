@@ -139,6 +139,8 @@ projects/<书名>/ch02_.../output/EP02 ....mp4
 - 本书仓库里已有准确的 `books/古今数学思想_第一册/chapters.json`，`auto_book.py` 会优先使用它；
 - AZW3 如果有 DRM，Calibre 也无法转换，需要先获得无 DRM 的 EPUB/PDF；
 - AZW3/EPUB 按顶层目录合并，避免一个 EPUB 被拆成几十个 spine 片段；
+- 默认跳过版权信息、版权声明、目录、译者序、前言、序言、封面、扉页、致谢；需要保留时加 `--include-front-matter`；
+- 过滤后章节重新从 1 编号，`--chapter-range` 按过滤后的章节算。
 - 如果终端把中文文件名传乱，脚本会按 `ebook/` 下同后缀文件做唯一/相似匹配；也可以用 `Get-ChildItem` 取完整路径再传入。
 - EPUB 没有"原书页图"，脚本会把章节文字渲染成文字页图，再走现有的书页/图示流程。
 - 旁白/画面里的书名来自 `source/book.json`：PDF 由 `--book-title` 传入，EPUB 用电子书元数据标题，`auto_book.py` 会自动写入；不同书不会再念成同一本。

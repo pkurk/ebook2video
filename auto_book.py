@@ -74,6 +74,14 @@ def find_manifest(ebook: Path) -> Path | None:
     return None
 
 
+FRONT_MATTER = ("版权信息", "版权声明", "目录", "译者序", "前言", "序言", "封面", "扉页", "致谢")
+
+
+def is_front_matter(title: str) -> bool:
+    text = re.sub(r"\s+", "", title)
+    return any(word in text for word in FRONT_MATTER)
+
+
 def safe_name(text: str) -> str:
     text = re.sub(r"^第\s*\d+\s*[章章]\s*", "", text).strip()
     text = re.sub(r'[\\/:*?"<>|\s]+', "_", text)
@@ -382,6 +390,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--projects-root", default="projects")
     parser.add_argument("--detect-only", action="store_true")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--include-front-matter", action="store_true",
+                        help="保留版权/目录/前言等前置内容（默认跳过）")
     args = parser.parse_args(argv)
 
     ebook = resolve_ebook(args.ebook)
@@ -427,6 +437,14 @@ def main(argv: list[str] | None = None) -> int:
         if not chapters:
             ec.eprint("[错误] EPUB 里没有识别到章节")
             return 2
+        if not args.include_front_matter:
+            kept = [c for c in chapters if not is_front_matter(c["title"])]
+            skipped = len(chapters) - len(kept)
+            if skipped:
+                ec.log(f"[过滤] 跳过 {skipped} 个前置章节（版权/目录/前言等）")
+            chapters = kept
+            for index, chapter in enumerate(chapters, start=1):
+                chapter["number"] = index
         ec.log(f"[章节] {len(chapters)} 章")
         if args.detect_only:
             for chapter in chapters:
