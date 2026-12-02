@@ -330,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
     storyboard = ec.load_json(dirs["work"] / "storyboard.json")
     global BOOK_NAME
     BOOK_NAME = storyboard.get("book") or ""
+    if args.image_provider == "rexwit":
+        ec.log(f"[生图] provider=rexwit｜model={args.image_model}｜"
+               f"access_id={'已设置' if (args.image_access_id or os.environ.get('REXWIT_ACCESS_ID')) else '未设置'}")
     for scene in storyboard["scenes"]:
         kind = scene["visual"]["type"]
         out = dirs["visuals"] / f"{scene['id']}.png"
