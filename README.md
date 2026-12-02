@@ -6,6 +6,11 @@
 **PDF → OCR → 大纲 → 讲解脚本 → 分镜 → 视觉图 → 配音 → 逐场视频 → 成片** 的全流程，
 所有中间结果都保留，便于逐步分析和替换。
 
+## 示例视频
+
+- 电子书讲解示例：[Bilibili BV1hg1kziE8o](https://www.bilibili.com/video/BV1hg1kziE8o/)
+- 论文讲解示例：[Bilibili BV1111CzhEPd](https://www.bilibili.com/video/BV1111CzhEPd/)
+
 ## 技术文档
 
 完整架构、输入格式、章节识别、页码偏移、视觉/TTS/合成、论文 LLM 接入与已知限制：
