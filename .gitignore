@@ -11,3 +11,6 @@ projects/**/output/*.mp4
 projects/**/output/*.jpg
 test_edge.mp3
 _ff_test.mp4
+tmp*.bat
+tmp*.txt
+projects/**/ch*/
