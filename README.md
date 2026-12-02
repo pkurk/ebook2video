@@ -188,6 +188,45 @@ projects/古今数学思想_第一册/ch02_埃及的数学/
 - 第 2 章已用该脚本完整跑通（约 3.2 分钟成片）；
 - 扫描版全书 OCR 约 357 页，建议分 1–3 章一段跑。
 
+## 学术论文讲解：paper2video.py
+
+已用 `paper/1706.03762v7.pdf`（Attention Is All You Need）跑通一版中文讲解：
+
+```powershell
+python paper2video.py `
+  --pdf "paper\1706.03762v7.pdf" `
+  --project "projects\paper_Attention" `
+  --voice zh-CN-YunxiNeural
+```
+
+成片：
+
+```text
+projects/paper_Attention/output/Attention_Is_All_You_Need_中文精读.mp4
+```
+
+内容结构（11 个场景，约 5.7 分钟）：
+
+1. 标题与论文信息；
+2. 背景：RNN/LSTM、CNN、注意力的历史；
+3. 核心观点：去掉循环与卷积；
+4. 整体结构：编码器/解码器各 6 层；
+5. 自注意力：Q/K/V 与缩放点积；
+6. 多头注意力：8 个头；
+7. 实现细节：数据、优化器、warmup、硬件；
+8. 实验结果：BLEU 对比；
+9. 消融分析：多头、位置编码、可视化；
+10. 影响力：BERT/GPT/大模型；
+11. 结论与局限。
+
+视觉全部由脚本绘制（架构图、注意力公式、结果柱状图、消融表、时间线），**不使用论文页面截图**。
+
+![论文架构图](docs/sample_paper_arch.png)
+
+![论文结果图](docs/sample_paper_results.png)
+
+当前 `paper2video.py` 内置了这篇论文的结构化脚本；换成其他论文时，需要替换 `SCENES` 或后续接入 LLM 自动生成讲解结构。
+
 ## 脚本说明
 
 | 脚本 | 作用 |
